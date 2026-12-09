@@ -127,6 +127,40 @@ def test_audio_approval_content_collisions_and_force(bridge, collection, monkeyp
 
 
 @pytest.mark.parametrize("legacy", [False, True])
+def test_preview_an_unqualified_word_after_a_pinned_sense(bridge, collection, monkeypatch, legacy):
+    cfg = config.load(CONFIG, preset="en-es")
+    options = ["--config", str(CONFIG), "--preset", "en-es"]
+    if legacy:
+        bridge.create_deck(cfg.profile.deck)
+        bridge.create_model(cfg.profile.note_type, ["term_source", "term_target", "sense_hint"],
+                            [{"Name": "Production", "Front": "{{term_source}}", "Back": "{{term_target}}"}])
+    assert cli.main([*options, "--init"]) == 0
+    args = [*options, "bank", "--no-audio"]
+    river = {"term_source": "bank", "term_target": "la orilla", "sense_hint": "edge of a river"}
+    finance = dict(river, term_target="el banco", sense_hint="financial institution")
+    monkeypatch.setattr(cli, "generate_entry", lambda *a: river.copy())
+    assert cli.main([*args, "-t", "la orilla", "-c", "edge of a river"]) == 0
+
+    prompts = []
+
+    def accept(prompt):
+        prompts.append(prompt)
+        return "y"
+
+    monkeypatch.setattr("builtins.input", accept)
+    assert cli.main([*args, "--validate"]) == 0
+    assert len(prompts) == 1
+    assert collection.note_count() == 1
+    monkeypatch.setattr(cli, "generate_entry", lambda *a: finance.copy())
+    assert cli.main([*args, "--validate"]) == 0
+    assert len(prompts) == 2
+    assert {collection.get_note(n)["term_target"] for n in collection.find_notes("")} == {"la orilla", "el banco"}
+    monkeypatch.setattr(cli, "generate_entry", lambda *a: pytest.fail("Identical request was regenerated"))
+    assert cli.main(args) == 0
+    assert collection.note_count() == 2
+
+
+@pytest.mark.parametrize("legacy", [False, True])
 def test_senses_literals_and_legacy_scheduling(bridge, collection, monkeypatch, legacy):
     cfg = config.load(CONFIG)
     base = ["--config", str(CONFIG)]

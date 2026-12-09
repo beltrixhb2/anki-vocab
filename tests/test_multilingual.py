@@ -244,3 +244,66 @@ def test_optional_required_audio_allows_retry_and_explicit_text(monkeypatch, wri
     args = ["la planta", "--config", str(cfgfile)]
     assert cli.main(args) == 1 and not fake.notes and not fake.media
     assert cli.main([*args, "--no-audio"]) == 0 and len(fake.notes) == 1
+
+
+def test_custom_headings_allow_legacy_import_and_template_preview(cfg, capsys):
+    anki = MagicMock()
+    legacy_back = ('<div class="term fr">{{term_target}}</div>'
+                   '<div class="titre">Définition</div><div class="contenu">{{definition}}</div>')
+    existing = {c["name"]: {"Front": "{{term_source}}", "Back": legacy_back}
+                for c in templates.resolve(cfg)}
+    cfg.labels["definition"] = "Sens"
+    anki.invoke.side_effect = lambda action, **params: {
+        "modelTemplates": existing, "modelStyling": {"css": ""}}[action]
+    anki.model_names.return_value = [cfg.profile.note_type]
+    anki.deck_names.return_value = [cfg.profile.deck]
+    anki.model_field_names.return_value = cfg.anki_field_order
+    assert cli.ensure_deck_and_model(anki, cfg, create=False) == cfg.anki_field_order
+    cli.update_templates(anki, cfg, preview=True)
+    assert "Sens" in capsys.readouterr().out
+    existing["Production"]["Front"] = '<div data-anki-vocab-pair="en/de">{{term_source}}</div>'
+    with pytest.raises(AnkiError, match="separate note type"):
+        cli.ensure_deck_and_model(anki, cfg, create=False)
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_unqualified_requests_reach_generation_after_a_saved_sense(tmp_path, monkeypatch, legacy):
+    monkeypatch.setenv("ANKI_VOCAB_HOME", str(tmp_path))
+    cfg = config.load(CONFIG, preset="en-es")
+    anki = MagicMock()
+    anki.find_notes.side_effect = lambda query: [17] if '"term\\_source:bank"' in query else []
+    anki.notes_info.return_value = [{"modelName": cfg.profile.note_type, "fields": {
+        "term_source": {"value": "bank"}, "term_target": {"value": "la orilla"},
+        "context": {"value": "edge of a river"}, "sense_hint": {"value": "riverside"}}}]
+    fields = [f for f in cfg.anki_field_order if not (legacy and f == "_vocab_id")]
+    term = cli.Term("bank")
+    key = identity.request_id(cfg, term.word, None, None)
+    assert not cli._known_request(anki, cfg, term, key, fields)
+
+
+@pytest.mark.parametrize("profile_preset", [False, True])
+def test_new_preset_can_be_the_missing_active_pair(tmp_path, monkeypatch, write_config, profile_preset):
+    monkeypatch.setenv("ANKI_VOCAB_HOME", str(tmp_path / "home"))
+    settings = {"llm": {"model": "draft-model"}}
+    if profile_preset:
+        settings["anki"] = {"profiles": {"main": {"deck": "Test", "note_type": "Test", "preset": "it-pl"}}}
+    else:
+        settings["preset"] = "it-pl"
+    path = write_config(**settings)
+    generate = MagicMock(return_value=_spec())
+    monkeypatch.setattr(authoring, "generate_preset", generate)
+    assert cli.main(["--new-preset", "it-pl", "--profile", "main", "--config", str(path)]) == 0
+    assert generate.call_args.args[3] == "draft-model"
+    assert config.load(path).preset_path.name == "it-pl.yaml"
+
+
+def test_draft_model_respects_existing_presets_and_reports_unrelated_missing_pairs(tmp_path, monkeypatch, write_config):
+    monkeypatch.setenv("ANKI_VOCAB_HOME", str(tmp_path / "home"))
+    existing = tmp_path / "custom.yaml"
+    existing.write_text("extends: es-fr\nllm: {model: inherited-model}\n", encoding="utf-8")
+    path = write_config(preset=str(existing), llm=None)
+    assert config.draft_model(path, None, "it-pl", "default-model") == "inherited-model"
+    path = write_config(preset="it-pl", llm=None)
+    assert config.draft_model(path, None, "it-pl", "default-model") == "default-model"
+    with pytest.raises(config.ConfigError, match="Unknown preset 'it-pl'"):
+        config.draft_model(path, None, "it-de", "default-model")

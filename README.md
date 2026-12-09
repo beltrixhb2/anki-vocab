@@ -75,7 +75,7 @@ to select the shipped version explicitly. Additional pairs can be [drafted local
 <summary>Running from a clone instead</summary>
 
 ```bash
-git clone https://github.com/beltranhidalgo/anki-vocab
+git clone https://github.com/beltrixhb2/anki-vocab
 cd anki-vocab
 uv sync
 cp config.example.yaml config.yaml   # a config.yaml in the cwd wins over the user's

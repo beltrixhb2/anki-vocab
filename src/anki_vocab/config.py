@@ -362,6 +362,33 @@ def apply_labels(template: str, labels: dict[str, str]) -> str:
     return out
 
 
+def _configured_preset(user: dict, path: Path, profile_name: str | None) -> str | None:
+    # A profile may name its own preset.
+    settings = user.get("anki", {})
+    if not isinstance(settings, dict) or not isinstance(settings.get("profiles", {}), dict):
+        raise ConfigError(f"anki and anki.profiles must be mappings in {path}.")
+    profiles = settings.get("profiles") or {}
+    if any(not isinstance(prof, dict) for prof in profiles.values()):
+        raise ConfigError(f"Each Anki profile must be a mapping in {path}.")
+    wanted = profile_name or settings.get("default_profile") or next(iter(profiles), None)
+    profile_preset = (profiles.get(wanted) or {}).get("preset") if wanted else None
+    return profile_preset or user.get("preset")
+
+
+def draft_model(path: Path, profile_name: str | None, name: str, default: str) -> str:
+    user = _read_yaml(path)
+    active = _configured_preset(user, path, profile_name)
+    if active == name:
+        try:
+            find_preset(name, path.resolve().parent)
+        except ConfigError:
+            llm = user.get("llm") or {}
+            if not isinstance(llm, dict):
+                raise ConfigError(f"llm must be a mapping in {path}.")
+            return llm.get("model", default)
+    return load(path, profile_name).llm.get("model", default)
+
+
 def load(
     explicit: str | Path | None = None,
     profile_name: str | None = None,
@@ -374,24 +401,10 @@ def load(
     """
     path = find_config(explicit)
     user = _read_yaml(path)
-
-    # A profile may name its own preset.
-    settings = user.get("anki", {})
-    if not isinstance(settings, dict) or not isinstance(settings.get("profiles", {}), dict):
-        raise ConfigError(f"anki and anki.profiles must be mappings in {path}.")
-    profiles = settings.get("profiles") or {}
-    if any(not isinstance(prof, dict) for prof in profiles.values()):
-        raise ConfigError(f"Each Anki profile must be a mapping in {path}.")
-    wanted = profile_name or user.get("anki", {}).get("default_profile") or next(iter(profiles), None)
-    profile_preset = (profiles.get(wanted) or {}).get("preset") if wanted else None
-
-    preset_name = preset or profile_preset or user.pop("preset", None)
-    preset_path = None
-    if preset_name:
-        preset_path = find_preset(preset_name, path.resolve().parent)
-        raw = _deep_merge(_resolve_preset(preset_path), user)
-    else:
-        raw = user
+    configured = _configured_preset(user, path, profile_name)
+    preset_name = preset or configured
+    preset_path = find_preset(preset_name, path.resolve().parent) if preset_name else None
+    raw = _deep_merge(_resolve_preset(preset_path), user) if preset_path else user
     raw.pop("preset", None)
     for prof in (raw.get("anki") or {}).get("profiles", {}).values():
         prof.pop("preset", None)

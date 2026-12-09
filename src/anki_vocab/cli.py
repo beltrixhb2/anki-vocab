@@ -86,13 +86,15 @@ def parse_terms(args: argparse.Namespace) -> list[Term]:
 
 def _check_pair(cfg: Config, current: dict) -> None:
     expected = cfg.lang_vars["source_code"] + "/" + cfg.lang_vars["target_code"]
-    for card in current.values():
-        marker = re.search(r'data-anki-vocab-pair="([^"]*)"', card["Front"])
-        if marker and html.unescape(marker[1]) != expected:
+    markers = {html.unescape(pair) for card in current.values()
+               for pair in re.findall(r'data-anki-vocab-pair="([^"]*)"', card["Front"])}
+    if markers:
+        if other := sorted(markers - {expected}):
             raise AnkiError(
-                f"Note type '{cfg.profile.note_type}' uses {marker[1]}, but the preset uses "
+                f"Note type '{cfg.profile.note_type}' uses {', '.join(other)}, but the preset uses "
                 f"{expected}. Choose a separate note type for this pair."
             )
+        return
     legacy = current.get("Production", {}).get("Back", "")
     if 'class="term fr"' in legacy and 'class="titre"' in legacy:
         for field, label in (("definition", "definition"), ("usage_note", "usage"), ("literal", "literal")):
@@ -100,10 +102,10 @@ def _check_pair(cfg: Config, current: dict) -> None:
                        + re.escape(field) + r'}}')
             heading = re.search(pattern, legacy)
             if heading and cfg.labels.get(label) and html.unescape(heading[1]) != cfg.labels[label]:
-                raise AnkiError(
-                    f"The existing note type uses the heading '{heading[1]}'. "
-                    "Choose a separate note type for this preset."
-                )
+                log.warning("Legacy note type '%s' uses the heading '%s' and has no language-pair "
+                            "marker. Check the pair and preview changes with --update-templates --dry-run.",
+                            cfg.profile.note_type, html.unescape(heading[1]))
+                return
 
 
 def ensure_deck_and_model(anki: AnkiConnect, cfg: Config, create: bool) -> list[str]:
@@ -202,13 +204,17 @@ def _known_request(anki: AnkiConnect, cfg: Config, term: Term, key: str,
     check = cfg.anki.get("duplicate_check", {})
     if not check.get("enabled", True):
         return False
-    if id_field := cfg.field_map.get("entry_id"):
-        if id_field in model_fields and anki.find_notes(identity.scoped(cfg, identity.field_query(id_field, key))):
+    id_field = cfg.field_map.get("entry_id")
+    if id_field in model_fields:
+        if anki.find_notes(identity.scoped(cfg, identity.field_query(id_field, key))):
             return True
-    if model_fields[0] != cfg.field_map.get("entry_id"):
-        with identity.legacy_receipts(for_write=False) as db:
-            if identity.recorded(db, anki, cfg, key):
-                return True
+        if model_fields[0] == id_field:
+            return False
+    with identity.legacy_receipts(for_write=False) as db:
+        if identity.recorded(db, anki, cfg, key):
+            return True
+    if id_field in model_fields or not term.translation or not term.context:
+        return False
     field = check.get("field")
     field = cfg.field_map.get(field, field)
     if field not in model_fields:
@@ -374,7 +380,7 @@ def new_preset(args: argparse.Namespace) -> int:
         config_path = None
     model = llm_mod.DEFAULT_MODEL
     if config_path:
-        model = config_mod.load(config_path, args.profile).llm.get("model", model)
+        model = config_mod.draft_model(config_path, args.profile, args.new_preset, model)
 
     path, spec = authoring.create_drafted(
         args.new_preset, client, model, args.effort or authoring.DEFAULT_EFFORT, config_path, args.profile

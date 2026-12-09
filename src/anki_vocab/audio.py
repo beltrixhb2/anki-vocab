@@ -23,7 +23,7 @@ COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 TTS_FORMATS = {"mp3", "opus", "aac", "flac", "wav", "pcm"}
 
 # Wikimedia 429s generic user agents. Override via `audio.user_agent`.
-DEFAULT_USER_AGENT = "anki-vocab/0.2 (https://github.com/beltranhidalgo/anki-vocab)"
+DEFAULT_USER_AGENT = "anki-vocab/0.2 (https://github.com/beltrixhb2/anki-vocab)"
 
 _RETRY_STATUS = {429, 503}
 _MAX_RETRIES = 3

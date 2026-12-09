@@ -34,7 +34,7 @@ audio:
   format: mp3
   speed: 1.1               # 0.25–4.0, default 1.0
   # instructions: Speak at a natural conversational pace.   # gpt-4o-mini-tts only
-  user_agent: "anki-vocab/0.2 (https://github.com/beltranhidalgo/anki-vocab)"
+  user_agent: "anki-vocab/0.2 (https://github.com/beltrixhb2/anki-vocab)"
   timeout: 10
 
   # Anki stores its own copy of every clip, so nothing is kept locally.
