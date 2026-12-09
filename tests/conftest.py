@@ -17,7 +17,11 @@ from anki_vocab import config as config_mod  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 # The example, not a personal config.yaml: a fresh clone has no such file.
-CONFIG = ROOT / "config.example.yaml"
+example = yaml.safe_load((ROOT / "config.example.yaml").read_text(encoding="utf-8"))
+example["preset"] = "es-fr"
+example["anki"]["profiles"]["main"] = {"deck": "French", "note_type": "French v1"}
+CONFIG = Path(os.environ["ANKI_VOCAB_HOME"]) / "french-example.yaml"
+CONFIG.write_text(yaml.safe_dump(example, allow_unicode=True), encoding="utf-8")
 
 # Read the destination from the config rather than hardcoding it: these tests
 # must not break when the deck or note type is renamed.

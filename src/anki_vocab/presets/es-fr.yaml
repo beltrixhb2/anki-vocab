@@ -49,6 +49,9 @@ prompt:
       mistakes, so fill it whenever the term takes anything at all.
     - Flag false friends: pairs that look alike across the two languages but do
       not mean the same. Fill it only when the trap is real.
+    - When explaining pronouns, identify the subject and the object separately.
+      In "je l'essaie", je is the person trying on the garment and l' refers
+      to the garment. Distinguish an object clitic from a reflexive pronoun.
     - For verbs, the auxiliary and the past participle matter more than the
       present tense, and irregular future and subjunctive stems cannot be
       guessed. Give them. Pronominal verbs always take 'être'. Give conjugated
@@ -158,9 +161,9 @@ schema:
       auxiliaire: >-
         The auxiliary for compound tenses, 'avoir' or 'être'. Every pronominal
         (reflexive) verb takes 'être' without exception — 'se souvenir' gives
-        'je me suis souvenu'. So do aller, venir, partir, sortir, entrer,
-        monter, descendre, rester, tomber, naître, mourir, arriver, retourner
-        and their compounds. Do not default to 'avoir'.
+        'je me suis souvenu'. Use the auxiliary for this sense and construction:
+        'elle est descendue' but 'elle a descendu les valises'. Check transitive
+        uses of sortir, monter, descendre and retourner separately.
       participe_passé: Past participle.
       je: "Present indicative, 'je' form, without the subject pronoun."
       tu: "Present indicative, 'tu' form, without the subject pronoun."

@@ -6,6 +6,7 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from anki_vocab import config as config_mod
+from anki_vocab import templates
 from anki_vocab.config import ConfigError
 
 
@@ -23,7 +24,7 @@ def test_partial_field_map_override_keeps_the_rest(write_config):
     cfg = config_mod.load(path)
     assert cfg.field_map["term_source"] == "Spanish"   # overridden
     assert cfg.field_map["ipa"] == "ipa"               # still from the preset
-    assert cfg.anki_field_order[0] == "Spanish"
+    assert cfg.anki_field_order[:2] == ["_vocab_id", "Spanish"]
 
 
 def test_preset_can_be_switched_without_touching_profiles(cfg, cfg_de):
@@ -113,7 +114,7 @@ def test_anki_field_order_covers_every_source(cfg):
     order = cfg.anki_field_order
     for group in (cfg.field_map.values(), cfg.rendered, cfg.card_gates.values()):
         assert set(group) <= set(order)
-    assert order[0] == "term_source", "the first field is what Anki dedupes on"
+    assert order[0] == cfg.field_map["entry_id"], "the first field is what Anki dedupes on"
     assert len(order) == len(set(order))
 
 
@@ -162,10 +163,9 @@ def test_inheritance_loops_are_caught(write_config, tmp_path):
 @pytest.mark.parametrize("preset", config_mod.available_presets())
 def test_every_card_label_is_supplied(preset, write_config):
     cfg = config_mod.load(write_config(), preset=preset)
-    for card in cfg.note_type_cfg["cards"]:
+    for card in templates.resolve(cfg):
         for part in ("front", "back"):
-            filled = config_mod.apply_labels(card[part], cfg.labels)
-            assert "[[" not in filled, f"{preset}/{card['name']}/{part} has an unfilled label"
+            assert "[[" not in card[part], f"{preset}/{card['name']}/{part} has an unfilled label"
 
 
 @pytest.mark.parametrize("preset", config_mod.available_presets())
@@ -235,7 +235,7 @@ def test_a_users_preset_shadows_a_bundled_one(tmp_path):
     mine.parent.mkdir(parents=True, exist_ok=True)
     mine.write_text("extends: _base\nlanguages: {target: {name: Mine}}\n", encoding="utf-8")
     try:
-        assert config_mod.find_preset("es-fr") == mine
+        assert config_mod.find_preset("es-fr").samefile(mine)
         assert config_mod.available_presets().count("es-fr") == 1
     finally:
         mine.unlink()

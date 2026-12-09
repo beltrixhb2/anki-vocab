@@ -1,0 +1,6 @@
+extends: [es-zh, _en]
+prompt:
+  pair_tip: >-
+    Address an English speaker's likely interference, such as counting nouns without
+    classifiers, treating 了 as English past tense, and translating every use of
+    English be with 是.

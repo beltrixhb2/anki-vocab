@@ -10,11 +10,11 @@ extends: _base
 
 languages:
   source:
-    name: Spanish          # written into the prompts, so use the English name
-    code: es
+    name: TODO             # written into the prompts, so use the English name
+    code: "{source_code}"
   target:
     name: TODO
-    code: TODO             # two-letter code, used in audio file names
+    code: "{target_code}"  # language tag, used in audio file names
 
 audio:
   # Wikidata Q-ID of the target language, for native recordings from Lingua
@@ -35,9 +35,9 @@ labels:
   example_2: TODO
   forms: TODO
   conjugation: TODO
-  literal: Literalmente
-  false_friend: Falso amigo
-  usage: Uso
+  literal: TODO
+  false_friend: TODO
+  usage: TODO
   listen: TODO
 
 prompt:

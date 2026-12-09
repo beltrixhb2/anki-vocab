@@ -1,0 +1,6 @@
+extends: [es-de, _en]
+prompt:
+  pair_tip: >-
+    Distinguish English meanings such as to know a fact (wissen) and to know a person
+    (kennen). Keep noun capitalisation, separable prefixes and the governed case.
+    Flag English lookalikes such as Gift only in the relevant sense.

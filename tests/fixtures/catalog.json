@@ -1,0 +1,373 @@
+[
+  {
+    "pair": "en-es",
+    "word": "to know",
+    "pinned": "conocer",
+    "context": "to be acquainted with a person",
+    "entry": {
+      "term_source": "to know",
+      "sense_hint": "person acquaintance",
+      "target_hint": "persona",
+      "term_target": "conocer",
+      "ipa": "/ko.noˈseɾ/",
+      "pos": "verbo",
+      "definition": "Tener relación o trato con una persona y estar familiarizado con ella.",
+      "construction": "conocer a + persona",
+      "false_friend": "English “know” is broader: for knowing a fact or piece of information, Spanish uses “saber,” not “conocer.”",
+      "usage_note": "Use “conocer” for being acquainted with people. It can also mean knowing places or being familiar with things, but not knowing facts or information.",
+      "example_target": "Conozco a tu hermana; trabajamos juntas.",
+      "example_source": "I know your sister; we work together.",
+      "example_2_target": "¿Conoces al nuevo vecino?",
+      "example_2_source": "Do you know the new neighbor?",
+      "synonyms": [
+        "tratar con"
+      ],
+      "antonyms": [],
+      "conjugation": {
+        "presente": "conozco"
+      },
+      "tags": [
+        "topic::relationships"
+      ]
+    }
+  },
+  {
+    "pair": "en-fr",
+    "word": "to wait",
+    "pinned": "attendre",
+    "context": "waiting for a train",
+    "entry": {
+      "term_source": "to wait",
+      "sense_hint": "for a train",
+      "term_target": "attendre",
+      "ipa": "/atɑ̃dʁ/",
+      "pos": "verbe",
+      "register": "courant",
+      "definition": "Rester quelque temps jusqu’à l’arrivée d’un train ou d’un autre événement attendu.",
+      "construction": "attendre qqch/qqn, sans préposition",
+      "false_friend": "English “attend” does not mean attendre. Attendre means “wait”; “attend” in the sense of going to an event is assister à.",
+      "usage_note": "In French, attendre takes its direct object without à: attendre le train, not attendre au train. For an ongoing wait, use the present: J’attends le train = “I’m waiting for the train.”",
+      "example_target": "J’attends le train sur le quai.",
+      "example_source": "I’m waiting for the train on the platform.",
+      "example_2_target": "Nous attendons le prochain train depuis vingt minutes.",
+      "example_2_source": "We’ve been waiting for the next train for twenty minutes.",
+      "synonyms": [
+        "patienter"
+      ],
+      "antonyms": [],
+      "conjugation": {
+        "auxiliaire": "avoir",
+        "participe_passé": "attendu",
+        "je": "attends",
+        "tu": "attends",
+        "il_elle_on": "attend",
+        "nous": "attendons",
+        "vous": "attendez",
+        "ils_elles": "attendent",
+        "futur_je": "attendrai",
+        "subjonctif_je": "attende"
+      },
+      "tags": [
+        "topic::transport",
+        "topic::time"
+      ]
+    }
+  },
+  {
+    "pair": "en-ja",
+    "word": "bridge",
+    "pinned": "橋",
+    "context": "a structure spanning a river",
+    "entry": {
+      "term_source": "bridge",
+      "sense_hint": "structure over water",
+      "term_target": "橋",
+      "ipa": "/haɕi/",
+      "pos": "名詞",
+      "definition": "川などの上に架け渡して、人や車が通れるようにした構造物。",
+      "construction": "橋を渡る／橋を架ける",
+      "usage_note": "This sense refers to a structure that people or vehicles cross over water or another gap. It is not the dental or musical sense of “bridge.”",
+      "example_target": "川に新しい橋が架かった。",
+      "example_source": "A new bridge was built over the river.",
+      "example_2_target": "毎朝、その橋を渡って学校へ行く。",
+      "example_2_source": "Every morning, I cross that bridge on my way to school.",
+      "forms": {
+        "counter": "一本",
+        "paired_verb": "架かる／架ける"
+      },
+      "tags": [
+        "topic::transport",
+        "topic::city"
+      ],
+      "reading": "はし"
+    }
+  },
+  {
+    "pair": "en-de",
+    "word": "to call",
+    "pinned": "anrufen",
+    "context": "to telephone a friend",
+    "entry": {
+      "term_source": "to call",
+      "sense_hint": "by telephone",
+      "term_target": "anrufen",
+      "ipa": "/ˈanʁuːfən/",
+      "pos": "Verb",
+      "definition": "jemanden telefonisch kontaktieren",
+      "construction": "jemanden anrufen + Akkusativ",
+      "usage_note": "This sense means to telephone someone. It is a separable verb: Ich rufe dich an, but jemanden anrufen in the infinitive.",
+      "example_target": "Ich rufe morgen einen Freund an.",
+      "example_source": "I’m calling a friend tomorrow.",
+      "example_2_target": "Ruf mich bitte an, wenn du zu Hause bist.",
+      "example_2_source": "Please call me when you’re home.",
+      "synonyms": [],
+      "antonyms": [],
+      "conjugation": {
+        "hilfsverb": "haben",
+        "partizip_ii": "angerufen",
+        "ich": "rufe an",
+        "du": "rufst an",
+        "er_sie_es": "ruft an",
+        "wir": "rufen an",
+        "ihr": "ruft an",
+        "sie_Sie": "rufen an",
+        "praeteritum_ich": "rief an"
+      },
+      "tags": [
+        "topic::communication"
+      ]
+    }
+  },
+  {
+    "pair": "en-hi",
+    "word": "book",
+    "pinned": "किताब",
+    "context": "a printed book to read",
+    "entry": {
+      "term_source": "book",
+      "sense_hint": "printed reading book",
+      "term_target": "किताब",
+      "ipa": "/kɪt̪aːb/",
+      "pos": "संज्ञा",
+      "gender": "स्त्रीलिंग",
+      "definition": "पढ़ने के लिए छपी हुई पुस्तक।",
+      "usage_note": "किताब is the everyday word for a book. पुस्तक is a more formal synonym; this sense does not mean a reservation or a set of objects.",
+      "example_target": "मैंने कल एक नई किताब खरीदी।",
+      "example_source": "I bought a new book yesterday.",
+      "example_2_target": "यह किताब पढ़ने में आसान है।",
+      "example_2_source": "This book is easy to read.",
+      "synonyms": [
+        "पुस्तक"
+      ],
+      "antonyms": [],
+      "forms": {
+        "plural": "किताबें",
+        "oblique": "किताबों — किताबों में"
+      },
+      "tags": [
+        "topic::education",
+        "topic::leisure"
+      ],
+      "reading": "kitāb"
+    }
+  },
+  {
+    "pair": "en-ko",
+    "word": "to listen",
+    "pinned": "듣다",
+    "context": "to listen to music",
+    "entry": {
+      "term_source": "to listen",
+      "sense_hint": "to music",
+      "target_hint": "음악을 귀로",
+      "term_target": "듣다",
+      "pos": "동사",
+      "definition": "음악을 귀로 집중하여 감상하다.",
+      "construction": "음악을 듣다",
+      "usage_note": "In this sense, 듣다 means to listen to something intentionally, especially music. It can also mean “to hear” in other contexts.",
+      "example_target": "저는 출근할 때 음악을 들어요.",
+      "example_source": "I listen to music when I commute.",
+      "example_2_target": "주말에는 집에서 재즈를 들었어요.",
+      "example_2_source": "I listened to jazz at home on the weekend.",
+      "synonyms": [
+        "음악을 감상하다"
+      ],
+      "conjugation": {
+        "polite": "들어요",
+        "past": "들었어요"
+      },
+      "tags": [
+        "topic::perception",
+        "topic::leisure"
+      ],
+      "reading": "듣따"
+    }
+  },
+  {
+    "pair": "en-it",
+    "word": "student",
+    "pinned": "lo studente",
+    "context": "a male university student",
+    "entry": {
+      "term_source": "student",
+      "sense_hint": "male university student",
+      "target_hint": "università",
+      "term_target": "lo studente",
+      "ipa": "/lo stuˈdɛnte/",
+      "pos": "sostantivo",
+      "gender": "maschile",
+      "definition": "Persona di sesso maschile che frequenta l'università e studia una o più discipline accademiche.",
+      "usage_note": "In Italian, lo studente can refer to a male student at any educational level; the context specifies a university student.",
+      "example_target": "Lo studente frequenta il secondo anno di medicina all'università.",
+      "example_source": "The student is in his second year of medical school at university.",
+      "example_2_target": "Lo studente prepara gli esami nella biblioteca dell'università.",
+      "example_2_source": "The student studies for his exams in the university library.",
+      "synonyms": [
+        "l'universitario"
+      ],
+      "forms": {
+        "plurale": "gli studenti",
+        "femminile": "la studentessa"
+      },
+      "tags": [
+        "topic::education"
+      ]
+    }
+  },
+  {
+    "pair": "en-zh",
+    "word": "bank",
+    "pinned": "银行",
+    "context": "a financial institution",
+    "entry": {
+      "term_source": "bank",
+      "sense_hint": "financial institution",
+      "target_hint": "金融机构",
+      "term_target": "银行",
+      "pos": "名词",
+      "definition": "办理存款、贷款、汇款等金融业务的机构。",
+      "usage_note": "In English, bank can also mean the side of a river; that sense is 河岸 or 岸 in Chinese, not 银行.",
+      "example_target": "我在这家银行开了一个储蓄账户。",
+      "example_source": "I opened a savings account at this bank.",
+      "example_2_target": "这家银行为小企业提供贷款。",
+      "example_2_source": "This bank provides loans to small businesses.",
+      "synonyms": [],
+      "antonyms": [],
+      "forms": {
+        "traditional": "銀行",
+        "classifier": "一家银行"
+      },
+      "tags": [
+        "topic::money"
+      ],
+      "reading": "yínháng"
+    }
+  },
+  {
+    "pair": "es-zh",
+    "word": "andar",
+    "pinned": "行走",
+    "context": "desplazarse a pie, en registro escrito",
+    "entry": {
+      "term_source": "andar",
+      "sense_hint": "desplazarse a pie",
+      "target_hint": "步行移动",
+      "term_target": "行走",
+      "pos": "动词",
+      "register": "书面语",
+      "definition": "用脚移动身体，从一个地方走到另一个地方。",
+      "construction": "行走于 + 地点",
+      "usage_note": "Expresa “desplazarse a pie” y se usa sobre todo en la lengua escrita o en contextos formales. En la conversación cotidiana son más habituales “走” y “步行”.",
+      "example_target": "他沿着山路缓慢行走。",
+      "example_source": "Él caminaba lentamente por el sendero de montaña.",
+      "example_2_target": "这条路崎岖难行，老人行走时要格外小心。",
+      "example_2_source": "Este camino es accidentado y difícil de recorrer; el anciano debe tener mucho cuidado al caminar.",
+      "synonyms": [
+        "走",
+        "步行"
+      ],
+      "antonyms": [],
+      "tags": [
+        "tema::movimiento"
+      ],
+      "reading": "xíngzǒu"
+    }
+  },
+  {
+    "pair": "es-fr",
+    "word": "probar",
+    "pinned": "essayer",
+    "context": "probarse una prenda",
+    "entry": {
+      "term_source": "probarse",
+      "sense_hint": "una prenda",
+      "target_hint": "vêtement",
+      "term_target": "essayer",
+      "ipa": "/e.sɛ.je/",
+      "pos": "verbe",
+      "register": "courant",
+      "definition": "Mettre un vêtement pour vérifier s’il convient, s’il est à la bonne taille ou s’il plaît.",
+      "construction": "essayer qqch (sur soi)",
+      "usage_note": "En francés, se dice «essayer un vêtement», sin pronombre reflexivo: «essayer une robe», «essayer un pantalon». El pronombre personal indica quién lleva la prenda: «je l’essaie».",
+      "example_target": "Je vais essayer cette robe avant de l’acheter.",
+      "example_source": "Voy a probarme este vestido antes de comprarlo.",
+      "example_2_target": "Elle a essayé plusieurs vestes dans la cabine d’essayage.",
+      "example_2_source": "Se probó varias chaquetas en el probador.",
+      "synonyms": [],
+      "antonyms": [],
+      "conjugation": {
+        "auxiliaire": "avoir",
+        "participe_passé": "essayé",
+        "je": "essaie",
+        "tu": "essaies",
+        "il_elle_on": "essaie",
+        "nous": "essayons",
+        "vous": "essayez",
+        "ils_elles": "essaient",
+        "futur_je": "essaierai",
+        "subjonctif_je": "essaie"
+      },
+      "tags": [
+        "tema::ropa",
+        "tema::compras"
+      ]
+    }
+  },
+  {
+    "pair": "es-de",
+    "word": "esperar",
+    "pinned": "warten",
+    "context": "en la parada del autobús",
+    "entry": {
+      "term_source": "esperar",
+      "sense_hint": "en una parada",
+      "target_hint": "an einem Ort bleiben",
+      "term_target": "warten",
+      "ipa": "/ˈvaʁtn̩/",
+      "pos": "Verb",
+      "definition": "Sich an einem Ort aufhalten, bis ein Bus, eine Person oder etwas anderes kommt oder geschieht.",
+      "construction": "auf + Akkusativ warten",
+      "usage_note": "En este sentido significa permanecer hasta que llegue alguien o algo. No debe confundirse con «erwarten», que significa esperar algo en el sentido de preverlo o tenerlo por probable.",
+      "example_target": "Ich warte an der Bushaltestelle auf den Bus.",
+      "example_source": "Espero el autobús en la parada.",
+      "example_2_target": "Wir warten seit zehn Minuten auf den Zug.",
+      "example_2_source": "Llevamos diez minutos esperando el tren.",
+      "synonyms": [],
+      "antonyms": [],
+      "conjugation": {
+        "hilfsverb": "haben",
+        "partizip_ii": "gewartet",
+        "ich": "warte",
+        "du": "wartest",
+        "er_sie_es": "wartet",
+        "wir": "warten",
+        "ihr": "wartet",
+        "sie_Sie": "warten",
+        "praeteritum_ich": "wartete"
+      },
+      "tags": [
+        "tema::transporte"
+      ]
+    }
+  }
+]

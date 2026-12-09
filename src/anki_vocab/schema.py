@@ -6,6 +6,7 @@ Pure transformation of a preset's `schema:` section. Raises SchemaError;
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 
@@ -19,7 +20,6 @@ def render(template: str, **variables: str) -> str:
     for key, value in variables.items():
         out = out.replace("{" + key + "}", "" if value is None else str(value))
     return out
-
 
 
 def normalize_spec(spec: Any) -> dict[str, Any]:
@@ -59,13 +59,22 @@ def build(
         if ftype == "string":
             if "enum" in spec:
                 node["enum"] = list(spec["enum"])
+            if "pattern" in spec:
+                try:
+                    re.compile(spec["pattern"])
+                except (TypeError, re.error) as exc:
+                    raise SchemaError(f"Invalid pattern on '{name}': {exc}") from exc
+                if not strict:
+                    node["pattern"] = spec["pattern"]
         elif ftype == "array":
             items = spec.get("items", "string")
             node["items"] = {"type": items} if isinstance(items, str) else items
+            if not strict:
+                for constraint in ("minItems", "maxItems", "uniqueItems"):
+                    if constraint in spec:
+                        node[constraint] = spec[constraint]
         elif ftype == "object":
             nested = build(spec.get("properties", {}), lang_vars, strict)
-            if not strict:
-                nested["required"] = []
             node.update(nested)
         else:
             raise SchemaError(
@@ -74,6 +83,11 @@ def build(
             )
 
         is_required = bool(spec.get("required"))
+        if not strict and is_required and ftype == "string":
+            if "pattern" in node:
+                node["allOf"] = [{"pattern": r"\S"}]
+            else:
+                node["pattern"] = r"\S"
         if strict and not is_required:
             _make_nullable(node)
 

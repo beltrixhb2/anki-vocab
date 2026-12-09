@@ -1,0 +1,41 @@
+extends: [_base, _en]
+languages:
+  target: {name: Standard Hindi, code: hi, reading_code: hi-Latn}
+audio:
+  lingualibre_qid: Q1568
+labels:
+  definition: अर्थ
+  example: उदाहरण
+  example_2: दूसरा उदाहरण
+  forms: रूप
+  conjugation: क्रिया रूप
+  listen: सुनिए
+prompt:
+  prompt_extra: >-
+    Write standard Hindi in Devanagari, retaining vowel length, nasalisation and
+    meaningful nukta. Show the noun's gender and oblique form where useful.
+    Illustrate postpositions, ने in relevant perfective transitive constructions,
+    and agreement with the correct argument. Explain तू, तुम or आप when register matters.
+schema:
+  reading:
+    required: true
+    description: A learner-facing Latin transcription of the standard spoken headword, marking vowel length, retroflexes and nasalisation. Omit unpronounced inherent schwas.
+  ipa: {required: false, description: Optional IPA for the selected standard Hindi pronunciation.}
+  pos:
+    enum: [संज्ञा, सर्वनाम, विशेषण, क्रिया, क्रिया विशेषण, परसर्ग, समुच्चयबोधक, विस्मयादिबोधक, निपात, संख्यावाचक, मुहावरा, वाक्यांश]
+  gender:
+    enum: ["", पुल्लिंग, स्त्रीलिंग]
+  forms:
+    properties:
+      plural: Direct plural, where it differs.
+      oblique: Singular or plural oblique form with a short postpositional example.
+  conjugation:
+    properties:
+      perfective: Masculine singular perfective participle of this verb.
+      imperative: Polite आप imperative when informative.
+field_map: {reading: reading}
+rendered:
+  forms:
+    rows: [{path: plural, label: बहुवचन}, {path: oblique, label: परसर्ग के साथ}]
+  conjugation:
+    rows: [{path: perfective, label: पूर्ण पक्ष}, {path: imperative, label: आदरसूचक आज्ञा}]

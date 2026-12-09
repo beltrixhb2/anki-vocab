@@ -1,0 +1,23 @@
+languages:
+  source: {name: English, code: en}
+labels:
+  literal: Literal meaning
+  false_friend: False friend
+  usage: Usage
+prompt:
+  source_language_reminder: >-
+    Write learner explanations and example translations in natural English.
+    Preserve the user's spelling and regional sense when the context identifies one.
+schema:
+  term_source:
+    description: English word or phrase in its usual citation form. Keep a phrasal verb's particles. Put the sense cue in sense_hint.
+  tags:
+    items:
+      enum: [topic::animals, topic::plants, topic::food, topic::cooking, topic::home,
+        topic::clothing, topic::body, topic::health, topic::family, topic::relationships,
+        topic::emotions, topic::personality, topic::work, topic::education, topic::money,
+        topic::shopping, topic::city, topic::nature, topic::weather, topic::travel,
+        topic::transport, topic::time, topic::sport, topic::leisure, topic::art,
+        topic::technology, topic::communication, topic::society, topic::science,
+        topic::colours, topic::quantities, topic::movement, topic::perception,
+        topic::thought, topic::courtesy, topic::qualities]

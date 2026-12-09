@@ -1,8 +1,8 @@
 <h1 align="center">anki-vocab</h1>
 
 <p align="center">
-  Type a word in your language. Get a finished Anki card in the one you are learning:<br>
-  definition, IPA, gender, examples, conjugation, false friends, and native pronunciation.
+  Turn a word and its context into bilingual Anki cards with examples, grammar,<br>
+  pronunciation and audio for the language you are learning.
 </p>
 
 <p align="center">
@@ -10,7 +10,7 @@
 </p>
 
 ```bash
-$ anki-vocab maleta
+$ anki-vocab maleta --preset es-fr
 ```
 
 <p align="center">
@@ -35,45 +35,41 @@ Get Add-ons*, code `2055492159`, then restart Anki) and an
 ```bash
 uv tool install anki-vocab     # or: pipx install anki-vocab
 anki-vocab --setup             # asks for the key, the pair, the deck
-anki-vocab maleta              # your first card
+anki-vocab suitcase            # the default pair is English → Spanish
 ```
 
-`--setup` walks through it, checks the key works, writes
-`~/.config/anki-vocab/config.yaml`, and creates the deck and note type in Anki for
-you:
-
-```
-anki-vocab setup
-----------------------------------------
-
-  Language pairs available:
-    es-de
-    es-fr
-  Language pair [es-fr]: es-fr
-
-  An OpenAI API key is needed to generate entries.
-  API key (leave blank to keep the environment's): ••••••••
-  ✓ key accepted
-
-  Decks in Anki: Français, Deutsch
-  Anki deck [Vocabulary]: Français
-  Note type to create [Vocab v2]: Vocab v2
-  Also generate target → source cards? (y/N): n
-  Also generate audio-only cards? (y/N): n
-
-  ✓ ~/.config/anki-vocab/config.yaml
-  ✓ ~/.config/anki-vocab/.env (readable only by you)
-  ✓ deck "Français" and note type "Vocab v2" in Anki
-```
-
-Spanish → French works out of the box; Spanish → German ships too. For any other
-pair, see [Adding a language](#adding-a-language).
+Setup lets you choose a pair and creates its deck and note type when Anki is open.
+With the suggested names, each new pair gets its own deck and templates. Initialise a
+pair once, then add terms to it.
 
 ```bash
-anki-vocab "la vela" -c "objeto que da luz"   # disambiguate
-anki-vocab maleta --dry-run                   # preview, write nothing
-anki-vocab -f words.txt --validate            # a batch, confirming each
+anki-vocab --list-presets
+anki-vocab --preset en-it --init
+anki-vocab student -t "lo studente" -c "male university student" --preset en-it
+anki-vocab --preset es-zh --init
+anki-vocab banco -t 银行 -c "entidad financiera" --preset es-zh --validate
 ```
+
+## Included language pairs
+
+| Learn from | Available targets |
+|---|---|
+| English | Spanish (`en-es`), French (`en-fr`), Japanese (`en-ja`), German (`en-de`), Hindi (`en-hi`), Korean (`en-ko`), Italian (`en-it`), Mandarin Chinese (`en-zh`) |
+| Spanish | French (`es-fr`), German (`es-de`), Mandarin Chinese (`es-zh`) |
+
+The eight English-source pairs follow the public Duolingo course counts on 9 December
+2026. Spanish and French also lead among English-source learners in Loecsen. See the
+[research report with both rankings and the reproducible query](reports/Pares%20de%20idiomas%20más%20estudiados.md).
+
+Both Mandarin pairs teach standard spoken Mandarin in simplified characters, with
+tone-marked Hanyu Pinyin, traditional forms when they differ and classifiers where
+useful. Japanese uses contextual kana, Hindi includes a transcription of the spoken
+Devanagari headword, and the Korean preset uses standard South Korean spelling and
+Hangul pronunciation. Italian uses contemporary standard Italian. The Spanish preset
+uses widely understood forms and honours a region supplied in the context.
+
+A personal preset with the same name takes precedence. Use `--preset builtin:es-zh`
+to select the shipped version explicitly. Additional pairs can be [drafted locally](#adding-a-language).
 
 <details>
 <summary>Running from a clone instead</summary>
@@ -107,16 +103,15 @@ And you answer with everything the word actually needs:
   <img src="docs/images/card-back-full.png" alt="The back of the same card" width="420">
 </p>
 
-One note carries 24 fields. Nothing is padded: a field with no honest content stays
-empty and its section disappears from the card.
+Each pair defines its own fields. Empty optional sections disappear from the card.
 
 | | |
 |---|---|
 | **term** + **sense hint** | The word, and a disambiguator on the *front* when the source term is ambiguous — *probar* is `essayer` for clothes, `goûter` for food. Without it the card is unanswerable. |
 | **gender** | Stated explicitly. You cannot tell that *l'étage* is masculine from the article. |
-| **IPA** + **audio** | Including the article, because elision and liaison are what is hard to hear. Audio is a native recording where one exists. |
+| **IPA** + **audio** | IPA or a script-specific reading for the target expression. Recording credits identify the spoken form, speaker and licence, or the synthetic voice. |
 | **construction** | What the term governs: `se souvenir de qqch`, `douter que + subjonctif`. The single biggest source of interference from your own language. |
-| **definition** + **two examples** | In the target language, the second in a different sense or context. The first example gets its own audio. |
+| **definition** + **two examples** | Both examples illustrate the same sense and have translations in the learner’s language. The first example has its own audio when available. |
 | **forms** / **conjugation** | Only what cannot be guessed: the auxiliary, the past participle, irregular future and subjunctive stems. Not a paradigm dump. |
 | **false friend** | Only when the trap is real. *constipé* is not constipated. |
 | **usage note** | Register, when *not* to use it, the mistake your language makes here. |
@@ -139,25 +134,22 @@ The model cannot invent a tag. `tags` is an array whose `enum` lists 36 allowed
 values, enforced by the API. Free-form tags produce a long tail of near-unique
 labels that group nothing — the deck this was built from had 98 tagged notes and 98
 distinct tag strings. A fixed set is what makes `tag:tema::animales` a filter you can
-actually study from. They are prefixed `tema::`, so Anki shows them as one
-collapsible tree.
+actually study from. Spanish-source pairs use `tema::` and English-source pairs use `topic::`.
 
 ---
 
 ## How it works
 
-1. **Duplicate pre-check** in Anki, so you never pay for a word you already have.
-2. **Generation** — the preset's `schema:` becomes a JSON Schema and goes to the
-   Responses API as a structured output. In strict mode the model *cannot* return a
-   shape that does not match.
-3. **Exact check** with `canAddNotes`, before the slow part.
-4. **Audio** — a native recording from [Lingua Libre](https://lingualibre.org/) if
-   there is one, otherwise TTS. Uploaded through AnkiConnect, so Anki decides where
-   its media lives.
-5. **The note**, with tags normalised to Anki's format.
+1. Anki checks the exact request in its deck and note type. A pinned translation or context distinguishes senses. Exact repeats can skip the model call.
+2. The model generates the entry. Local checks validate required text, the pinned translation, tags and script-specific readings. For a suspect reading or an explanation clearly written in the target language, the tool requests one correction of the affected fields.
+3. With `--validate`, inspect the text, edit an individual field, accept it or skip it. `--dry-run` shows the text without contacting Anki or producing audio.
+4. Anki checks that it can add the note. For accepted entries, the tool looks for an exact, credited Lingua Libre recording or synthesises the text. Mandarin and Japanese headwords use their contextual reading to guide supported speech models. A content hash distinguishes different clips for the same headword.
+5. The tool adds the note with its tags. A listening card requires an actual word clip. The batch exit code is `0` for success, `2` for mixed results and `1` when all terms fail. An interrupt exits with `130`.
 
-Steps 1 and 3 are why a duplicate costs nothing: it is caught before the AI call and
-again before the audio download.
+Older note types with the source word as their first field can retain multiple senses.
+For those types a local SQLite file records accepted requests alongside their Anki note IDs.
+New types keep the request identity on the note itself.
+
 
 ---
 
@@ -234,17 +226,9 @@ change its delivery, which sounds better than `speed` alone.
 
 ### `presets/*.yaml` — the project's
 
-A preset teaches the tool one language pair. Everything pair-independent lives in
-`_base.yaml` — the field map, the three card templates, the CSS, the thematic tags,
-and every field description that does not mention a specific grammar. A language
-preset says `extends: _base` and states only what differs, which is why the German
-one is 136 lines rather than 600.
-
-```
-_base.yaml    400 lines   shared by every pair
-es-fr.yaml    198 lines   what makes French French
-es-de.yaml    136 lines   the same, for German
-```
+The shared template, field mapping and schema live in `_base.yaml`. The English-source
+labels and topic tags live in `_en.yaml`. Presets can inherit multiple files in order,
+as in `extends: [es-fr, _en]`.
 
 A `null` removes something inherited, so a language with no gender writes `gender:`
 and nothing after it. Card headings are `[[name]]` placeholders filled from `labels`
@@ -263,11 +247,11 @@ anki-vocab --new-preset it-pl
 The model designs the pair: which categories the language has, what morphology
 belongs on a card, and what a speaker of *your* language gets wrong in it. It runs at
 high reasoning effort, since this one call shapes every future card in that language.
-A minute or two, a few cents.
+Names can include a script or region, such as `es-zh-Hant`, `en-pt-BR` or `sr-Latn-es`.
 
 ```
-Wrote src/anki_vocab/presets/it-pl.yaml
-  Italian → Polish, 24 Anki fields
+Wrote ~/.config/anki-vocab/presets/it-pl.yaml
+  Italian → Polish
   12 categories, 8 genders, 4 inflected forms, 4 verb forms, 37 tags
 ```
 
@@ -343,7 +327,8 @@ anki-vocab [word] [options]
 
   --setup               Interactive first-time setup, then exit
   --init                Create the missing deck and note type, then exit
-  --validate            Show each note and confirm before adding
+  --update-templates    Update an existing type’s templates and CSS (combine with --dry-run for a diff)
+  --validate            Show each note, optionally edit a field, then confirm
   --dry-run             Generate and print, write nothing
   --no-audio            Skip audio
   --force               Add even if it looks like a duplicate
@@ -353,28 +338,28 @@ anki-vocab [word] [options]
 
 ---
 
-## What it will not do
+## Existing decks and review
 
-Written down because a tool that hides its limits wastes your time.
+`--init` creates missing decks and note types. To update the rendering for an existing
+type, inspect the diff with `anki-vocab --update-templates --dry-run` and apply it
+with `anki-vocab --update-templates`. This updates the templates and styling for the
+existing fields. Anki keeps the note IDs, cards and review history. A shared type
+affects every deck using it. To store newer fields such as `reading` or `audio_source`
+in an older type, add the field in Anki or choose a separate type for the pair.
+Deck and note type names in a profile may contain `{preset}`, as in the setup defaults.
 
-**The language of the explanation fields is the one thing not guaranteed.** Enums are
-enforced by the API and cannot come back wrong. `sense_hint`, `false_friend` and
-`usage_note` depend on the model following an instruction, and it occasionally slips
-into the target language. The reminder makes this uncommon, not impossible.
+For a batch, use one UTF-8 line per entry in the form `word | translation | context`.
+A literal pipe is written as `\|`. Interactive confirmation reads from the terminal;
+use a named input file with `--validate`.
 
-**Native audio depends on Lingua Libre's coverage**, which varies enormously by
-language. When there is no recording it synthesizes, which is fine but not the same.
+A saved entry can still contain a wrong sense, translation, pronunciation or explanation.
+The automatic language check covers recognisable long passages and leaves short quotations
+alone. Use `--validate` to correct a field before adding it. Audio availability and
+regional accent depend on the recording or speech model used.
 
-**`strip_articles` only strips prefixes.** Swedish, Romanian, Bulgarian and the other
-languages with a suffixed definite article simply get fewer native recordings.
-
-**Turkish dotted İ** does not survive case folding, so those words fall back to TTS.
-
-**No right-to-left support out of the box.** Nothing blocks it — the CSS belongs to
-the preset — but the shipped templates do not set `direction: rtl`, and the font stack
-is Latin-only.
-
-**One source and one target per note.** No third gloss language.
+Set `audio.required: true` to leave a term pending when its word audio is unavailable.
+The batch reports a failure for that term so you can retry it. An explicit `--no-audio`
+still creates text cards.
 
 ---
 
@@ -385,8 +370,8 @@ config.yaml            your settings
 config.example.yaml    a starting point
 src/anki_vocab/
   presets/_base.yaml   shared by every language pair
-  presets/es-fr.yaml   Spanish → French
-  presets/es-de.yaml   Spanish → German
+  presets/_en.yaml     English-source labels and tags
+  presets/*.yaml       bundled pairs
   cli.py               argument parsing and the per-term pipeline
   config.py            loading, preset inheritance, validation
   schema.py            the schema DSL → JSON Schema
@@ -395,7 +380,7 @@ src/anki_vocab/
   audio.py             Lingua Libre + TTS
   anki.py              AnkiConnect
   notes.py             entry → Anki note
-tests/                 77 tests, no network
+tests/                 offline tests and opt-in Anki integration tests
 ```
 
 ```bash
@@ -406,8 +391,17 @@ Continuous integration runs them on Linux, macOS and Windows against Python 3.10
 and 3.13. Tagging `v*` publishes to PyPI through trusted publishing, so no token is
 stored in the repository.
 
-The tests run offline: the OpenAI transport is a mock, Anki is a fake, and the
-presets under test are the real ones.
+The offline suite includes recorded responses for each shipped pair. Install the optional
+Anki engine to run the template compilation tests. On a Mac with Anki Desktop and
+AnkiConnect installed, run the add-on tests on disposable collections using Python 3.13.
+The [multilingual audit and verification](docs/auditoria-multilingue.md) includes the
+original failures, saved inputs and results after the fixes.
+
+```bash
+ANKI_AUDIT_PACKAGES=/Applications/Anki.app/Contents/Resources/app_packages \
+ANKI_AUDIT_ADDON="$HOME/Library/Application Support/Anki2/addons21/2055492159" \
+uv run --python 3.13 python -m pytest -q tests/test_anki_integration.py
+```
 
 ---
 
