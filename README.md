@@ -1,54 +1,26 @@
-<h1 align="center">anki-vocab</h1>
+# anki-vocab
 
-<p align="center">
-  Turn a word and its context into bilingual Anki cards with examples, grammar,<br>
-  pronunciation and audio for the language you are learning.
-</p>
-
-<p align="center">
-  <img src="docs/images/card-back.png" alt="The back of a generated card" width="420">
-</p>
-
-```bash
-$ anki-vocab maleta --preset es-fr
-```
-
-<p align="center">
-  <img src="docs/images/terminal.png" alt="Terminal output for a single run" width="720">
-</p>
-
-Most vocabulary tools give you a translation. A translation is the easy half. What
-actually stops you speaking is the other half: whether *l'étage* is masculine, that
-*se souvenir* takes **de** and conjugates with **être**, that *constipé* does not
-mean constipated, that *Je doute que...* wants the subjunctive. This tool puts that
-on the card, and fills nothing it cannot fill honestly.
-
----
+Create bilingual vocabulary cards in Anki Desktop from a word and its context. For example, English *bank* can become Spanish *el banco* for a financial institution or *la orilla* for the edge of a river. Each sense can have its own card, examples and audio. You can review and edit an entry before adding it.
 
 ## Quick start
 
-Three commands. You need Anki with the
-[AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on (*Tools → Add-ons →
-Get Add-ons*, code `2055492159`, then restart Anki) and an
-[OpenAI API key](https://platform.openai.com/api-keys).
+1. Open Anki Desktop and install AnkiConnect from **Tools → Add-ons → Get Add-ons** using code `2055492159`. Restart Anki and leave it open. [Anki Desktop](https://apps.ankiweb.net/) · [AnkiConnect](https://ankiweb.net/shared/info/2055492159)
+2. Install the command-line tool with `uv tool install anki-vocab` or `pipx install anki-vocab`. Anki-vocab supports Python 3.10 and later. You can also install the wheel from the GitHub release with `uv tool install ./anki_vocab-0.2.0-py3-none-any.whl` after downloading it. [Install uv](https://docs.astral.sh/uv/getting-started/installation/) · [Release downloads](https://github.com/beltrixhb2/anki-vocab/releases)
+3. Run the setup in a terminal. It asks for your OpenAI API key, language pair and destination, then creates the deck and note type in Anki. Generating entries uses your OpenAI API account. [Get an API key](https://platform.openai.com/api-keys)
 
 ```bash
-uv tool install anki-vocab     # or: pipx install anki-vocab
-anki-vocab --setup             # asks for the key, the pair, the deck
-anki-vocab suitcase            # the default pair is English → Spanish
+anki-vocab --setup
 ```
 
-Setup lets you choose a pair and creates its deck and note type when Anki is open.
-With the suggested names, each new pair gets its own deck and templates. Initialise a
-pair once, then add terms to it.
+With the default **English → Spanish** pair, try your first word. The preview lets you accept the entry, edit a field or skip it. The tool fetches audio after you accept.
 
 ```bash
-anki-vocab --list-presets
-anki-vocab --preset en-it --init
-anki-vocab student -t "lo studente" -c "male university student" --preset en-it
-anki-vocab --preset es-zh --init
-anki-vocab banco -t 银行 -c "entidad financiera" --preset es-zh --validate
+anki-vocab bank -t "el banco" -c "a financial institution" --validate
 ```
+
+To explore the available pairs, run `anki-vocab --list-presets`. To preview a generated entry without opening Anki, use `--dry-run`. This still calls the text-generation API.
+
+The terminal shows the generation, audio lookup and resulting Anki note ID. [Example run for *maleta* with Spanish → French selected](https://raw.githubusercontent.com/beltrixhb2/anki-vocab/5226bb16ddabd10f70d484e4f7f805bd5e986c89/docs/images/terminal.png)
 
 ## Included language pairs
 
@@ -57,70 +29,36 @@ anki-vocab banco -t 银行 -c "entidad financiera" --preset es-zh --validate
 | English | Spanish (`en-es`), French (`en-fr`), Japanese (`en-ja`), German (`en-de`), Hindi (`en-hi`), Korean (`en-ko`), Italian (`en-it`), Mandarin Chinese (`en-zh`) |
 | Spanish | French (`es-fr`), German (`es-de`), Mandarin Chinese (`es-zh`) |
 
-The eight English-source pairs follow the public Duolingo course counts on 9 December
-2026. Spanish and French also lead among English-source learners in Loecsen. See the
-[research report with both rankings and the reproducible query](reports/Pares%20de%20idiomas%20más%20estudiados.md).
+The Mandarin presets use simplified characters and tone-marked pinyin. Japanese uses contextual kana, Hindi includes a transcription, and Korean includes a pronunciation in hangul. The Italian preset uses contemporary standard Italian. The Spanish preset uses widely understood forms and can take a region from your context. [Research behind the choice of pairs](https://github.com/beltrixhb2/anki-vocab/blob/dfc6bd03494607b33c0a95919c232218b0aec461/reports/Pares%20de%20idiomas%20m%C3%A1s%20estudiados.md)
 
-Both Mandarin pairs teach standard spoken Mandarin in simplified characters, with
-tone-marked Hanyu Pinyin, traditional forms when they differ and classifiers where
-useful. Japanese uses contextual kana, Hindi includes a transcription of the spoken
-Devanagari headword, and the Korean preset uses standard South Korean spelling and
-Hangul pronunciation. Italian uses contemporary standard Italian. The Spanish preset
-uses widely understood forms and honours a region supplied in the context.
-
-A personal preset with the same name takes precedence. Use `--preset builtin:es-zh`
-to select the shipped version explicitly. Additional pairs can be [drafted locally](#adding-a-language).
-
-<details>
-<summary>Running from a clone instead</summary>
+To add a pair, initialise it once. The default deck and note type names include the pair so its templates stay together. These examples pin a translation and supply the intended sense.
 
 ```bash
-git clone https://github.com/beltrixhb2/anki-vocab
-cd anki-vocab
-uv sync
-cp config.example.yaml config.yaml   # a config.yaml in the cwd wins over the user's
-cp .env.example .env
-uv run anki-vocab --init
+anki-vocab --preset en-it --init
+anki-vocab student -t "lo studente" -c "male university student" --preset en-it --validate
+
+anki-vocab --preset es-zh --init
+anki-vocab banco -t 银行 -c "entidad financiera" --preset es-zh --validate
 ```
-
-Every command below then becomes `uv run anki-vocab ...`.
-</details>
-
----
 
 ## What ends up on the card
 
-You are shown the term in your own language, with a hint only when it is
-ambiguous:
+In this reviewed Spanish → French example, the front asks for *el embarazo*. The answer gives *la grossesse*, its pronunciation and gender, example sentences in both languages and a usage note in Spanish. The preview shows the bundled production template in text-only mode.
 
-<p align="center">
-  <img src="docs/images/card-front.png" alt="The front of a card" width="600">
-</p>
+<p><img src="https://raw.githubusercontent.com/beltrixhb2/anki-vocab/5226bb16ddabd10f70d484e4f7f805bd5e986c89/docs/images/card-back.png" alt="Answer for el embarazo. La grossesse is feminine and pronounced /la ɡʁo.sɛs/. A Spanish usage note explains elle est enceinte." width="520"></p>
 
-And you answer with everything the word actually needs:
+For another example, compare the prompt for *la maleta* with the answer *la valise*. [Front of the card](https://raw.githubusercontent.com/beltrixhb2/anki-vocab/5226bb16ddabd10f70d484e4f7f805bd5e986c89/docs/images/card-front.png) · [Answer to the same card](https://raw.githubusercontent.com/beltrixhb2/anki-vocab/5226bb16ddabd10f70d484e4f7f805bd5e986c89/docs/images/card-back-full.png)
 
-<p align="center">
-  <img src="docs/images/card-back-full.png" alt="The back of the same card" width="420">
-</p>
-
-Each pair defines its own fields. Empty optional sections disappear from the card.
-
-| | |
+| Field | What you study |
 |---|---|
-| **term** + **sense hint** | The word, and a disambiguator on the *front* when the source term is ambiguous — *probar* is `essayer` for clothes, `goûter` for food. Without it the card is unanswerable. |
-| **gender** | Stated explicitly. You cannot tell that *l'étage* is masculine from the article. |
-| **IPA** + **audio** | IPA or a script-specific reading for the target expression. Recording credits identify the spoken form, speaker and licence, or the synthetic voice. |
-| **construction** | What the term governs: `se souvenir de qqch`, `douter que + subjonctif`. The single biggest source of interference from your own language. |
-| **definition** + **two examples** | Both examples illustrate the same sense and have translations in the learner’s language. The first example has its own audio when available. |
-| **forms** / **conjugation** | Only what cannot be guessed: the auxiliary, the past participle, irregular future and subjunctive stems. Not a paradigm dump. |
-| **false friend** | Only when the trap is real. *constipé* is not constipated. |
-| **usage note** | Register, when *not* to use it, the mistake your language makes here. |
-| **synonyms** / **antonyms** | Left empty when nothing is genuinely close. |
-| **literal** | For idioms: *il pleut des cordes* → "llueve cuerdas". |
+| Headword and sense hint | The term you want to recall and a clue when it has several meanings. |
+| Pronunciation and audio | IPA or a script-specific reading, with a recording or synthetic pronunciation when available. |
+| Grammar and construction | Gender, selected forms and patterns such as French *se souvenir de quelque chose*. |
+| Definition and examples | The meaning in the target language and examples with translations into your language. |
+| Usage and false friends | Notes in your language. For example, French *actuellement* usually means *currently*. |
+| Related words and literal meanings | Useful synonyms, antonyms or the literal reading of an idiom when they apply. |
 
-Three card templates are created, and only **Production** (source → target) generates
-cards by default. **Recognition** (target → source) and **Listening** (audio only)
-exist in the note type and switch on from your config:
+New decks generate **Production** cards (source → target) by default. You can also enable **Recognition** (target → source) and **Listening** (a word recording as the prompt). A listening card requires an actual recording. Enable either option during setup or in your configuration.
 
 ```yaml
 cards:
@@ -128,15 +66,7 @@ cards:
   listening: true
 ```
 
-### Tags are a closed vocabulary
-
-The model cannot invent a tag. `tags` is an array whose `enum` lists 36 allowed
-values, enforced by the API. Free-form tags produce a long tail of near-unique
-labels that group nothing — the deck this was built from had 98 tagged notes and 98
-distinct tag strings. A fixed set is what makes `tag:tema::animales` a filter you can
-actually study from. Spanish-source pairs use `tema::` and English-source pairs use `topic::`.
-
----
+Topic tags come from the preset. English-source pairs use `topic::` and Spanish-source pairs use `tema::`. For example, searching Anki for `tag:tema::animales` brings together vocabulary about animals.
 
 ## How it works
 
@@ -155,7 +85,7 @@ New types keep the request identity on the note itself.
 
 ## Where things live
 
-| | |
+| Item | Default location |
 |---|---|
 | Your config | `~/.config/anki-vocab/config.yaml` |
 | Your API key | `~/.config/anki-vocab/.env`, mode `600` |
@@ -177,7 +107,7 @@ directory, then the user one — so a project can override the global key.
 
 ## Configuration
 
-Two files. Yours is short.
+Your configuration selects a preset and overrides the settings you want to customise.
 
 ### `config.yaml` — yours
 
@@ -208,8 +138,7 @@ audio:
   archive_dir: audio_archive
 ```
 
-A **profile** is one destination: a deck plus a note type, chosen with `--profile`.
-Give each its own `preset` and switching language is just `--profile de`:
+A **profile** selects a deck and a note type. Give each profile its own `preset` to switch languages with `--profile de`.
 
 ```yaml
   profiles:
@@ -284,18 +213,16 @@ anki-vocab "il cane" --dry-run
 
 ### What a preset actually contains
 
-Worth knowing whether you write it by hand or edit a draft.
-
 | Key | What it does |
 |---|---|
 | `languages` | Names and codes, interpolated into the prompts. Use the English names. |
 | `audio.lingualibre_qid` | Wikidata Q-ID of the target language, for native recordings. French `Q150`, German `Q188`, English `Q1860`, Italian `Q652`, Polish `Q809`, Russian `Q7737`, Japanese `Q5287`. Remove it to always synthesize. |
 | `audio.strip_articles` | Leading strings to retry a lookup without: `"le "` finds *livre* for *le livre*. Empty for a language without articles. |
 | `labels` | The nine card headings. Those naming target-language content go in the target language; `literal`, `false_friend` and `usage` go in yours. |
-| `schema.pos` / `gender` / `register` | Enums, in the target language. These are enforced by the API and cannot come back wrong. |
+| `schema.pos` / `gender` / `register` | Enums, in the target language. The schema limits the choices. Review that the selected category fits the word. |
 | `schema.forms` / `conjugation` | What the language inflects. Choose what a learner *cannot* derive, or what the rest of the paradigm follows from — for Polish two cases, not seven. |
 | `rendered` | One row per property, in display order. Empty rows vanish, so a noun shows no conjugation table. |
-| `prompt.prompt_extra` | What speakers of your language get wrong in this one. The highest-value part of the file. |
+| `prompt.prompt_extra` | What speakers of your language get wrong in this one. Include the constructions and false friends learners should watch for. |
 | `prompt.source_language_reminder` | One sentence, **written in your language**, naming the three fields that must come back in it. |
 
 That last one matters more than it looks. Three fields — `sense_hint`,
@@ -363,6 +290,18 @@ still creates text cards.
 
 ---
 
+## Running from source
+
+```bash
+git clone https://github.com/beltrixhb2/anki-vocab.git
+cd anki-vocab
+uv sync --locked
+uv run anki-vocab --setup
+uv run anki-vocab --list-presets
+```
+
+For project-specific settings, copy `config.example.yaml` to `config.yaml` and set `OPENAI_API_KEY` in your environment or a local `.env` file. A configuration in the current directory takes precedence over the user configuration.
+
 ## Project layout
 
 ```
@@ -394,8 +333,7 @@ stored in the repository.
 The offline suite includes recorded responses for each shipped pair. Install the optional
 Anki engine to run the template compilation tests. On a Mac with Anki Desktop and
 AnkiConnect installed, run the add-on tests on disposable collections using Python 3.13.
-The [multilingual audit and verification](docs/auditoria-multilingue.md) includes the
-original failures, saved inputs and results after the fixes.
+The audit documents the original failures, saved inputs and results after the fixes. [Multilingual audit and verification](https://github.com/beltrixhb2/anki-vocab/blob/dfc6bd03494607b33c0a95919c232218b0aec461/docs/auditoria-multilingue.md)
 
 ```bash
 ANKI_AUDIT_PACKAGES=/Applications/Anki.app/Contents/Resources/app_packages \
