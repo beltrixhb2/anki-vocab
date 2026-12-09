@@ -1,0 +1,6 @@
+extends: [es-fr, _en]
+prompt:
+  pair_tip: >-
+    Distinguish depuis with an ongoing present from an English perfect, and
+    manquer à from English miss. Give a clear English sense cue for partial
+    equivalents such as know (savoir or connaître) and attend (assister à).

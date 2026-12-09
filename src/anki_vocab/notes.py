@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import logging
 import re
+import unicodedata
 from typing import Any
 
 from .config import Config, Profile
@@ -12,15 +13,16 @@ from .schema import render
 
 log = logging.getLogger(__name__)
 
-_FILENAME_INVALID = str.maketrans({c: "_" for c in ' /\\:*?"<>|\t\n'})
+_FILENAME_INVALID = str.maketrans({c: "_" for c in ' /\\:*?"<>|[]^'})
 
 
 def sanitize_filename(name: str) -> str:
     """Turn a term into a safe, stable file name."""
-    cleaned = name.replace("'", "").replace("’", "").translate(_FILENAME_INVALID)
+    cleaned = unicodedata.normalize("NFC", name).replace("'", "").replace("’", "")
+    cleaned = re.sub(r"[\x00-\x1f\x7f]", "_", cleaned.translate(_FILENAME_INVALID))
     cleaned = re.sub(r"\.{2,}", "", cleaned)   # 'Je doute que...' -> no ellipsis
-    return re.sub(r"_{2,}", "_", cleaned).strip("._") or "audio"
-
+    cleaned = re.sub(r"_{2,}", "_", cleaned).strip("._ ")
+    return cleaned.encode("utf-8")[:80].decode("utf-8", errors="ignore") or "audio"
 
 
 def get_path(data: dict[str, Any], path: str) -> Any:
@@ -64,7 +66,7 @@ def render_block(entry: dict[str, Any], spec: dict[str, Any], omit: str = "") ->
 
     rows = []
     for row in spec.get("rows", []):
-        value = _as_text(data.get(row["path"])).strip()
+        value = _as_text(get_path(data, row["path"])).strip()
         if not value or (omit and value == omit):
             continue
         rows.append((row.get("label", row["path"]), value))
@@ -73,7 +75,7 @@ def render_block(entry: dict[str, Any], spec: dict[str, Any], omit: str = "") ->
         return ""
 
     cells = "".join(
-        f"<tr><th>{html.escape(label)}</th><td>{html.escape(value)}</td></tr>"
+        f'<tr><th dir="auto">{html.escape(label)}</th><td dir="auto">{html.escape(value)}</td></tr>'
         for label, value in rows
     )
     return f'<table class="grid">{cells}</table>'
@@ -86,6 +88,9 @@ def build_fields(
     audio_filename: str | None = None,
     example_audio_filename: str | None = None,
     input_word: str = "",
+    context: str = "",
+    entry_id: str = "",
+    audio_credit: str = "",
     allowed: set[str] | None = None,
 ) -> dict[str, str]:
     """Flatten the entry into AnkiConnect's field dict.
@@ -95,32 +100,26 @@ def build_fields(
     fields: dict[str, str] = {}
     audio = {"audio": audio_filename, "example_audio": example_audio_filename}
 
+    builtins = {"input": input_word, "input_context": context, "entry_id": entry_id,
+                "audio_credit": audio_credit}
     for source, anki_field in cfg.field_map.items():
         if source in audio:
             # An empty [sound:] would be stored on the card and play nothing.
             name = audio[source]
             value = f"[sound:{name}]" if name else ""
-        elif source == "input":
-            value = input_word
+        elif source in builtins:
+            value = html.escape(builtins[source], quote=False)
         else:
-            value = _as_text(get_path(entry, source))
+            value = html.escape(_as_text(get_path(entry, source)), quote=False)
         fields[anki_field] = value
 
     # The prompt asks for this too, but models do not always comply.
     reference = ""
     if reference_path := cfg.raw.get("omit_if_same_as"):
         reference = _as_text(get_path(entry, reference_path)).strip()
-        reference_field = cfg.field_map.get(reference_path)
-        if reference:
-            for source, anki_field in cfg.field_map.items():
-                if anki_field == reference_field or source in audio or source == "input":
-                    continue
-                if fields.get(anki_field, "").strip() == reference:
-                    log.debug("'%s' repeats the headword; left empty.", anki_field)
-                    fields[anki_field] = ""
 
     for anki_field, spec in cfg.rendered.items():
-        fields[anki_field] = render_block(entry, spec, omit=reference)
+        fields[anki_field] = render_block(entry, spec, omit=reference if spec.get("from") == "forms" else "")
 
     # Markers for {{#field}} conditionals. Strict mode returns explicit nulls,
     # and str(None) would read as content.
@@ -133,7 +132,8 @@ def build_fields(
         fields[anki_field] = "true" if has_content else ""
 
     for card, anki_field in cfg.card_gates.items():
-        fields[anki_field] = "1" if cfg.enabled_cards.get(card) else ""
+        enabled = cfg.enabled_cards.get(card) and (card != "listening" or audio_filename)
+        fields[anki_field] = "1" if enabled else ""
 
     if allowed is not None:
         extra = sorted(set(fields) - allowed)

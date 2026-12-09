@@ -1,0 +1,49 @@
+extends: _base
+languages:
+  source: {name: Spanish, code: es}
+  target: {name: Standard Mandarin Chinese, code: zh-Hans, variety: simplified characters, reading_code: zh-Latn-pinyin}
+audio:
+  lingualibre_qid: Q727694
+  reading_field: reading
+labels:
+  definition: 释义
+  example: 例句
+  example_2: 第二个例句
+  forms: 字形与量词
+  literal: Significado literal
+  false_friend: Falso amigo
+  usage: Uso
+  listen: 请听
+prompt:
+  source_language_reminder: Escribe las explicaciones para el estudiante y las traducciones de los ejemplos en español natural.
+  prompt_extra: >-
+    Use contemporary standard Mandarin (Putonghua) and simplified characters in all target
+    text. Give traditional characters only in the designated row and only when different.
+    Match polyphonic characters to this sense, for example 银行 yínháng and 行走 xíngzǒu.
+    Use natural classifiers, aspect particles and word order. Distinguish 了 and 过
+    where relevant. Describe register and regional usage only when helpful.
+  pair_tip: Distingue en español la clasificación nominal china de los artículos y el aspecto verbal del tiempo gramatical español.
+schema:
+  term_target:
+    description: The headword or expression in simplified Chinese characters. Put pinyin and classifiers in their dedicated fields.
+  reading:
+    required: true
+    description: Standard Hanyu Pinyin of the entire headword in this sense. Use vowel tone marks, ü and standard word spacing. Leave neutral tones unmarked.
+    pattern: "^(?=.*[A-Za-zÀ-ɏ])[A-Za-zÀ-ɏ̀-ͯ '’ʼ·,.!?-]+$"
+  ipa: {required: false, description: Optional Mandarin IPA for the selected reading only.}
+  pos:
+    enum: [名词, 动词, 形容词, 副词, 代词, 数词, 量词, 介词, 连词, 助词, 叹词, 拟声词, 成语, 短语, 固定表达, 专有名词]
+  gender: null
+  forms:
+    description: Alternative writing and noun classifiers for the selected sense.
+    properties:
+      traditional: Traditional characters for this exact word, only if different.
+      classifier: A common classifier for this noun, shown in a natural short phrase.
+  conjugation: null
+field_map:
+  reading: reading
+  gender: null
+rendered:
+  forms:
+    rows: [{path: traditional, label: 繁體字}, {path: classifier, label: 量词}]
+  conjugation: null

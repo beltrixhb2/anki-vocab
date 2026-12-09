@@ -1,0 +1,44 @@
+extends: [_base, _en]
+languages:
+  target: {name: Standard Japanese, code: ja}
+audio:
+  lingualibre_qid: Q5287
+  reading_field: reading
+labels:
+  definition: 意味
+  example: 例文
+  example_2: 二つ目の例文
+  forms: 用法
+  conjugation: 活用
+  listen: 聞いてください
+prompt:
+  prompt_extra: >-
+    Use usual modern Japanese spelling. Select the reading for this word in this
+    context (e.g. 生物 as せいぶつ or なまもの). Cite verbs in dictionary form.
+    Show the relevant particles, transitive pairing when helpful, natural counters,
+    and a consistent politeness level in each example.
+schema:
+  reading:
+    required: true
+    description: Give the full contextual reading in kana. Keep long vowels and geminates. Use customary katakana for loanwords.
+    pattern: '^(?=.*[ぁ-ヿ])[ぁ-ヿー・ 、。！？]+$'
+  ipa: {required: false, description: Optional standard Japanese IPA of the selected reading.}
+  gender: null
+  pos:
+    enum: [名詞, 動詞, 形容詞, 形容動詞, 副詞, 代名詞, 連体詞, 接続詞, 感動詞, 助詞, 助動詞, 助数詞, 慣用句, 表現, 固有名詞]
+  forms:
+    description: Useful lexical information specific to the entry.
+    properties:
+      counter: Usual counter for this noun in a short Japanese phrase, where helpful.
+      paired_verb: Corresponding transitive or intransitive verb where it sheds light on this sense.
+  conjugation:
+    properties:
+      te: て-form of the verb.
+      negative: Plain nonpast negative form.
+      polite: Polite nonpast affirmative form.
+field_map: {reading: reading, gender: null}
+rendered:
+  forms:
+    rows: [{path: counter, label: 助数詞}, {path: paired_verb, label: 自動詞・他動詞}]
+  conjugation:
+    rows: [{path: te, label: て形}, {path: negative, label: ない形}, {path: polite, label: ます形}]

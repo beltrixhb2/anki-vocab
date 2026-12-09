@@ -1,0 +1,40 @@
+extends: [_base, _en]
+languages:
+  target: {name: Spanish, code: es}
+audio:
+  lingualibre_qid: Q1321
+  strip_articles: ["el ", "la ", "los ", "las ", "un ", "una "]
+labels:
+  definition: Definición
+  example: Ejemplo
+  example_2: Segundo ejemplo
+  forms: Formas
+  conjugation: Conjugación
+  listen: Escucha
+prompt:
+  prompt_extra: >-
+    Prefer widely understood Spanish for an unspecified region. Honour any regional cue
+    in the input, use one coherent variety per entry and identify a marked regional use
+    in English. Distinguish ser and estar, saber and conocer, and preterite and imperfect
+    as required by the sense. Keep meaningful reflexive se and personal a.
+schema:
+  term_target:
+    description: Spanish citation form, including the definite article with common nouns. Keep meaningful accents and clitics.
+  pos:
+    enum: [sustantivo, verbo, adjetivo, adverbio, pronombre, determinante, preposición, conjunción, interjección, numeral, locución, expresión, marcador discursivo, sigla]
+  gender:
+    enum: ["", masculino, femenino, común, ambiguo]
+  forms:
+    properties:
+      plural: Noun plural with its article when applicable.
+      feminine: Feminine form when informative for this word.
+  conjugation:
+    properties:
+      presente: First-person singular present indicative for verbs with a useful stem or spelling change.
+      preterito: Third-person singular preterite when irregular.
+      participio: Past participle when irregular.
+rendered:
+  forms:
+    rows: [{path: plural, label: Plural}, {path: feminine, label: Femenino}]
+  conjugation:
+    rows: [{path: presente, label: Presente (yo)}, {path: preterito, label: Pretérito (él/ella)}, {path: participio, label: Participio}]

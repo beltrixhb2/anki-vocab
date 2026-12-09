@@ -7,15 +7,18 @@ enum or a missing irregular form only shows up on real terms.
 from __future__ import annotations
 
 import logging
+import os
 import re
-import textwrap
+import tempfile
 from pathlib import Path
 from typing import Any
 
 import openai
+import yaml
+from jsonschema import ValidationError, validate
 
 from . import config as config_mod
-from . import paths
+from . import paths, templates
 from .config import ConfigError
 from .llm import GenerationError, call_structured
 
@@ -179,8 +182,8 @@ PRESET_SCHEMA: dict[str, Any] = {
             "type": "array",
             "items": {"type": "string"},
             "description": (
-                "A closed vocabulary of thematic tags, each prefixed 'tema::', "
-                "translated into the SOURCE language, covering everyday "
+                "A closed vocabulary of thematic tags in the SOURCE language, "
+                "including the prefix ('topic::' in English, 'tema::' in Spanish), covering everyday "
                 "vocabulary: animals, food, house, work, travel, emotions and so "
                 "on. Between 30 and 40 of them, lowercase."
             ),
@@ -245,114 +248,49 @@ def generate_preset(
 # --- Rendering -------------------------------------------------------------
 
 
-def _block(text: str, indent: int) -> str:
-    """A folded YAML scalar."""
-    pad = " " * indent
-    body = "\n".join(
-        textwrap.fill(line, 74, initial_indent=pad, subsequent_indent=pad) or pad.rstrip()
-        for line in text.strip().splitlines()
-    )
-    return ">-\n" + body
-
-
-def _literal(text: str, indent: int) -> str:
-    """A literal YAML scalar, where line breaks matter."""
-    pad = " " * indent
-    return "|\n" + "\n".join(pad + line if line.strip() else "" for line in text.strip().splitlines())
-
-
-def _seq(values: list[str], indent: int) -> str:
-    pad = " " * indent
-    return "\n" + "\n".join(f'{pad}- "{v}"' for v in values)
-
-
 def to_yaml(name: str, spec: dict[str, Any], source_code: str, target_code: str) -> str:
-    """Render a spec as an editable preset file."""
-    out = [
-        f"# {spec['source_name']} → {spec['target_name']}.",
-        "#",
-        "# Drafted by the model and not reviewed by anyone yet. Run a dozen terms",
-        "# through `--dry-run` and sharpen whatever comes back wrong; the",
-        "# descriptions below are the instructions the model follows, so editing",
-        "# them is how you fix it.",
-        "#",
-        "# Everything pair-independent is inherited from _base.yaml.",
-        "",
-        "extends: _base",
-        "",
-        "languages:",
-        "  source:",
-        f"    name: {spec['source_name']}",
-        f"    code: {source_code}",
-        "  target:",
-        f"    name: {spec['target_name']}",
-        f"    code: {target_code}",
-    ]
-    if qid := spec.get("wikidata_qid"):
-        out.append(f"    wikidata_qid: {qid}")
-
-    out += ["", "audio:"]
-    if qid:
-        out.append(f"  lingualibre_qid: {qid}")
-    articles = spec.get("strip_articles") or []
-    quoted = ", ".join('"' + a + '"' for a in articles)
-    out.append(f"  strip_articles: [{quoted}]")
-
-    out += ["", "labels:"]
-    out += [f"  {k}: {v}" for k, v in spec["labels"].items()]
-
-    out += [
-        "", "prompt:",
-        f"  source_language_reminder: {_literal(spec['source_language_reminder'], 4)}",
-        "",
-        f"  prompt_extra: {_literal(spec['prompt_extra'], 4)}",
-        "", "schema:",
-        f"  term_target:\n    description: {_block(spec['term_target_description'], 6)}",
-        f"  ipa:\n    description: {_block(spec['ipa_description'], 6)}",
-        f"  construction:\n    description: {_block(spec['construction_description'], 6)}",
-        f"  pos:{_indent_enum(spec['pos_enum'])}",
-    ]
-
+    """Serialize generated values as data, including names with YAML punctuation."""
+    try:
+        validate(spec, PRESET_SCHEMA)
+    except ValidationError as exc:
+        raise ConfigError(f"Invalid preset draft for '{name}': {exc.message}") from exc
+    schema = {field: {"description": spec[field + "_description"]}
+              for field in ("term_target", "ipa", "construction")}
+    schema["pos"] = {"enum": spec["pos_enum"]}
+    schema["tags"] = {"items": {"enum": spec["tags"]}}
+    if not spec["pos_enum"] or not spec["tags"]:
+        raise ConfigError("A preset needs at least one grammatical category and one topic tag.")
+    field_map = {}
+    rendered = {}
+    for key in ("gender", "register"):
+        values = spec[key + "_enum"]
+        schema[key] = {"enum": values} if values else None
+        if not values:
+            field_map[key] = None
     # An empty list means the language lacks the thing entirely. Dropping the
     # schema field is not enough: _base also maps it to an Anki field and, for
     # the two blocks, renders it. Both references have to go with it.
-    unmapped, unrendered = [], []
-
-    for key, values in (("gender", spec["gender_enum"]), ("register", spec["register_enum"])):
-        if values:
-            out.append(f"  {key}:{_indent_enum(values)}")
-        else:
-            out.append(f"  {key}:")
-            unmapped.append(key)
-
-    for key, desc, fields in (
-        ("forms", spec["forms_description"], spec["forms_fields"]),
-        ("conjugation", spec["conjugation_description"], spec["conjugation_fields"]),
-    ):
-        if not fields:
-            out.append(f"  {key}:")
-            unrendered.append(key)
-            continue
-        out.append(f"  {key}:\n    description: {_block(desc, 6)}\n    properties:")
-        out += [f"      {f['key']}: {_block(f['description'], 8)}" for f in fields]
-
-    out.append(f"  tags:\n    items:\n      enum:{_seq(spec['tags'], 8)}")
-
-    if unmapped:
-        out += ["", "field_map:"] + [f"  {key}:" for key in unmapped]
-
-    out += ["", "rendered:"] + [f"  {key}:" for key in unrendered]
-    for key, fields in (("forms", spec["forms_fields"]), ("conjugation", spec["conjugation_fields"])):
-        if not fields:
-            continue
-        out.append(f"  {key}:\n    rows:")
-        out += [f'      - {{path: {f["key"]}, label: "{f["label"]}"}}' for f in fields]
-
-    return "\n".join(out) + "\n"
-
-
-def _indent_enum(values: list[str]) -> str:
-    return "\n    enum:" + _seq(values, 6)
+    for key in ("forms", "conjugation"):
+        fields = spec[key + "_fields"]
+        names = [f["key"] for f in fields]
+        if len(set(names)) != len(names) or any(not n.isidentifier() for n in names):
+            raise ConfigError(f"Each {key} row needs a distinct field name without spaces or dots.")
+        schema[key] = {"description": spec[key + "_description"],
+                       "properties": {f["key"]: f["description"] for f in fields}} if fields else None
+        rendered[key] = {"rows": [{"path": f["key"], "label": f["label"]} for f in fields]} if fields else None
+    audio = {"strip_articles": spec["strip_articles"]}
+    target = {"name": spec["target_name"], "code": target_code}
+    if qid := spec["wikidata_qid"]:
+        if not re.fullmatch(r"Q[1-9][0-9]*", qid):
+            raise ConfigError(f"Invalid Wikidata language ID: {qid!r}")
+        audio["lingualibre_qid"] = target["wikidata_qid"] = qid
+    parents = ["_base", "_en"] if source_code.split("-")[0] == "en" else "_base"
+    data = {"extends": parents, "languages": {
+                "source": {"name": spec["source_name"], "code": source_code}, "target": target},
+            "audio": audio, "labels": spec["labels"],
+            "prompt": {key: spec[key] for key in ("source_language_reminder", "prompt_extra")},
+            "schema": schema, "field_map": field_map, "rendered": rendered}
+    return yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=100)
 
 
 # --- Writing the file ------------------------------------------------------
@@ -360,16 +298,21 @@ def _indent_enum(values: list[str]) -> str:
 SKELETON = "_skeleton.yaml"
 
 
+def pair_codes(name: str) -> tuple[str, str]:
+    language = r"[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?"
+    match = re.fullmatch(f"({language})-({language})", name)
+    if not match:
+        raise ConfigError(f"'{name}' is not a usable preset name. Use e.g. es-it or es-zh-Hant.")
+    return match[1], match[2]
+
+
 def preset_path(name: str) -> Path:
     """Where a new preset goes. Refuses a name that would not resolve."""
-    if not re.fullmatch(r"[a-z]{2,3}-[a-z]{2,3}", name):
-        raise ConfigError(
-            f"'{name}' is not a usable preset name. Use <source>-<target>, e.g. es-it."
-        )
+    pair_codes(name)
     # Never inside the package: an upgrade replaces site-packages.
     path = paths.user_presets_dir() / f"{name}.yaml"
     if path.exists():
-        raise ConfigError(f"{path} already exists; delete it first or pick another name.")
+        raise ConfigError(f"{path} already exists; pick another name.")
     if (config_mod.PRESETS_DIR / f"{name}.yaml").exists():
         log.warning("'%s' ships with the tool; yours will take precedence.", name)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -379,22 +322,32 @@ def preset_path(name: str) -> Path:
 def create_blank(name: str) -> Path:
     """Copy the commented skeleton, to fill in by hand."""
     path = preset_path(name)
+    source, target = pair_codes(name)
     template = (config_mod.PRESETS_DIR / SKELETON).read_text(encoding="utf-8")
-    path.write_text(template.replace("{name}", name), encoding="utf-8")
+    with path.open("x", encoding="utf-8") as handle:
+        handle.write(template.replace("{name}", name).replace("{source_code}", source).replace("{target_code}", target))
     return path
 
 
 def create_drafted(
-    name: str, client: openai.OpenAI, model: str, effort: str
+    name: str, client: openai.OpenAI, model: str, effort: str,
+    config_path: str | Path | None = None, profile: str | None = None,
 ) -> tuple[Path, dict[str, Any]]:
-    """Draft the pair with the model, then check that it loads."""
+    """Publish a validated, complete draft without overwriting an existing file."""
     path = preset_path(name)
-    source_code, target_code = name.split("-")
-    spec = generate_preset(client, source_code, target_code, model, effort)
-    path.write_text(to_yaml(name, spec, source_code, target_code), encoding="utf-8")
-
-    try:
-        config_mod.load(preset=name)
-    except ConfigError as exc:
-        raise ConfigError(f"The draft at {path} does not load: {exc}") from exc
+    source, target = pair_codes(name)
+    spec = generate_preset(client, source, target, model, effort)
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        draft = Path(tmp) / path.name
+        draft.write_text(to_yaml(name, spec, source, target), encoding="utf-8")
+        if config_path is None:
+            config_path = Path(tmp) / "config.yaml"
+            config_path.write_text("anki: {profiles: {draft: {deck: Draft, note_type: Draft}}}", encoding="utf-8")
+        cfg = config_mod.load(config_path, profile, preset=str(draft))
+        cfg.json_schema(strict=True)
+        templates.resolve(cfg)
+        try:
+            os.link(draft, path)
+        except FileExistsError as exc:
+            raise ConfigError(f"{path} already exists; pick another name.") from exc
     return path, spec

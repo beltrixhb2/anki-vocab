@@ -38,10 +38,14 @@ def _pick_preset() -> str:
     available = config_mod.available_presets()
     print("\n  Language pairs available:")
     for name in available:
-        print(f"    {name}")
+        try:
+            description = config_mod.describe_preset(name)
+        except ConfigError:
+            description = ""
+        print(f"    {name:12} {description}")
     print("    (any other name will be drafted later with --new-preset)")
 
-    default = "es-fr" if "es-fr" in available else available[0]
+    default = available[0]
     while True:
         choice = _ask("Language pair", default)
         if choice in available:
@@ -101,8 +105,9 @@ def run() -> int:
         print(f"  ! Open it and install the AnkiConnect add-on (code {ADDON_CODE}),")
         print("  ! then run --init later to create the deck and note type.")
 
-    deck = _ask("Anki deck", "Vocabulary")
-    note_type = _ask("Note type to create", "Vocab v2")
+    print(f"  {{preset}} expands to the selected pair, currently {preset}.")
+    deck = _ask("Anki deck", "Vocabulary::{preset}")
+    note_type = _ask("Note type to create", "Vocabulary {preset}")
     recognition = _confirm("Also generate target → source cards?", default=False)
     listening = _confirm("Also generate audio-only cards?", default=False)
 

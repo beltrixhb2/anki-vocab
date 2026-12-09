@@ -29,8 +29,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/beltranhidalgo/anki-vocab"
-Issues = "https://github.com/beltranhidalgo/anki-vocab/issues"
+Homepage = "https://github.com/beltrixhb2/anki-vocab"
+Issues = "https://github.com/beltrixhb2/anki-vocab/issues"
 
 [project.scripts]
 anki-vocab = "anki_vocab.cli:main"

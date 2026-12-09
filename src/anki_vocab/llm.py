@@ -14,6 +14,8 @@ import openai
 from jsonschema import ValidationError, validate
 
 from .config import Config, apply_labels, render
+from .identity import lexical_form
+from .quality import fields_to_review
 
 log = logging.getLogger(__name__)
 
@@ -59,7 +61,8 @@ def build_messages(
     user = cfg.prompt.get("user") or DEFAULT_USER_PROMPT
 
     # _base leaves [[prompt_extra]] and friends for the pair to fill.
-    blocks = {k: v for k, v in cfg.prompt.items() if k not in ("system", "user")}
+    blocks = {"source_language_reminder": "", "prompt_extra": "", "pair_tip": "",
+              **{k: v for k, v in cfg.prompt.items() if k not in ("system", "user")}}
     system = apply_labels(system, blocks)
 
     return [
@@ -160,7 +163,6 @@ def generate_entry(
     # Strict is a transport detail; the plain schema is the real contract, so
     # both modes converge on the same validated result.
     request_schema = cfg.json_schema(strict=strict)
-    contract_schema = cfg.json_schema()
     messages = build_messages(cfg, word, translation, context)
     model = cfg.llm.get("model", DEFAULT_MODEL)
 
@@ -176,12 +178,45 @@ def generate_entry(
         max_output_tokens=cfg.llm.get("max_output_tokens"),
     )
 
+    corrections = fields_to_review(entry, cfg) if isinstance(entry, dict) else {}
+    if corrections:
+        properties = request_schema["properties"]
+        log.info("Reviewing %s for '%s'.", ", ".join(corrections), word)
+        patch = call_structured(
+            client, model=model, schema_name="entry_corrections", strict=strict,
+            schema={"type": "object", "additionalProperties": False, "required": list(corrections),
+                    "properties": {field: properties[field] for field in corrections}},
+            messages=[*messages, {"role": "assistant", "content": json.dumps(entry, ensure_ascii=False)},
+                      {"role": "user", "content": "Correct only these fields of the same entry. "
+                       + json.dumps(corrections, ensure_ascii=False)}],
+            effort=cfg.llm.get("reasoning_effort"), max_output_tokens=cfg.llm.get("max_output_tokens"),
+        )
+        if (not isinstance(patch, dict) or set(patch) - set(corrections)
+                or any(not patch.get(f) for f in corrections if f != "reading")):
+            raise GenerationError("The model returned an invalid field correction.")
+        entry = {**entry, **{field: patch.get(field) for field in corrections}}
+        entry = _prune_nulls(entry)
+        if remaining := fields_to_review(entry, cfg):
+            raise GenerationError(f"These fields still need a corrected reading or language: {', '.join(remaining)}.")
+    validate_entry(entry, cfg, translation)
+    log.info("Entry generated and validated.")
+    return entry
+
+
+def validate_entry(entry: dict, cfg: Config, translation: str | None = None) -> None:
     try:
-        validate(instance=entry, schema=contract_schema)
+        validate(instance=_prune_nulls(entry), schema=cfg.json_schema())
     except ValidationError as exc:
         raise GenerationError(
             f"The generated entry does not match the schema: {exc.message}"
         ) from exc
 
-    log.info("Entry generated and validated.")
-    return entry
+    if translation and "term_target" in cfg.schema_cfg:
+        target = lexical_form(cfg, "target", entry.get("term_target") or "")
+        pin = lexical_form(cfg, "target", translation)
+        forms = [target]
+        for article in cfg.audio.get("strip_articles", []):
+            if target.startswith(article):
+                forms.append(target[len(article):].strip())
+        if not pin or pin not in forms:
+            raise GenerationError(f"Pinned translation {translation!r} differs from generated {target!r}.")

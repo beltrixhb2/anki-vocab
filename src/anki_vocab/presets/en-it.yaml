@@ -1,0 +1,40 @@
+extends: [_base, _en]
+languages:
+  target: {name: Standard Italian, code: it}
+audio:
+  lingualibre_qid: Q652
+  strip_articles: ["il ", "lo ", "la ", "l'", "l’", "i ", "gli ", "le ", "un ", "uno ", "una ", "un'", "un’"]
+labels:
+  definition: Definizione
+  example: Esempio
+  example_2: Secondo esempio
+  forms: Forme
+  conjugation: Coniugazione
+  listen: Ascolta
+prompt:
+  prompt_extra: >-
+    Use contemporary standard Italian. Give nouns with the appropriate article and plural
+    (lo studente, gli studenti). Distinguish conoscere from sapere and the English and
+    Italian senses of apparent cognates such as actually and attualmente. Show required
+    prepositions (riuscire a, cercare di), reflexive si and the auxiliary for this sense.
+schema:
+  term_target:
+    description: Give common nouns with the definite article and verbs in the infinitive, retaining reflexive pronouns.
+  pos:
+    enum: [sostantivo, verbo, aggettivo, avverbio, pronome, articolo, determinante, preposizione, congiunzione, interiezione, numerale, locuzione, espressione, segnale discorsivo, sigla]
+  gender:
+    enum: ["", maschile, femminile, comune, variabile]
+  forms:
+    properties:
+      plurale: Plural with article, including irregular or invariant nouns.
+      femminile: Feminine counterpart when useful.
+  conjugation:
+    properties:
+      ausiliare: Auxiliary avere or essere for the selected sense in the passato prossimo.
+      participio: Past participle.
+      presente: First person singular of the present when irregular.
+rendered:
+  forms:
+    rows: [{path: plurale, label: Plurale}, {path: femminile, label: Femminile}]
+  conjugation:
+    rows: [{path: ausiliare, label: Ausiliare}, {path: participio, label: Participio passato}, {path: presente, label: Presente (io)}]

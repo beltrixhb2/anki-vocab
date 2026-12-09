@@ -63,11 +63,11 @@ def test_it_uses_structured_outputs_not_function_calling(capture, cfg):
 
 
 def test_prompt_carries_translation_and_context(capture, cfg):
-    generate_entry(capture["client"], cfg, "la vela", "la bougie", "objeto que da luz")
+    generate_entry(capture["client"], cfg, "la planta", "l'étage", "en un edificio")
     system, user = capture["body"]["input"]
     assert system["role"] == "system" and "lexicographer" in system["content"]
-    assert "la bougie" in user["content"]
-    assert "objeto que da luz" in user["content"]
+    assert "l'étage" in user["content"]
+    assert "en un edificio" in user["content"]
 
 
 def test_optional_model_settings_are_omitted_unless_configured(capture, cfg):

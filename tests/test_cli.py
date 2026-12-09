@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -41,6 +42,8 @@ class FakeAnki:
             return self.models
         if action == "modelFieldNames":
             return self.fields
+        if action == "modelTemplates":
+            return {}
         if action == "findNotes":
             return []
         if action in ("canAddNotes", "canAddNotesWithErrorDetail"):
@@ -66,6 +69,7 @@ class FakeAnki:
         if action == "createModel":
             self.models.append(params["modelName"])
             self.created_model = params
+            self.fields = params["inOrderFields"]
             return {}
         raise AssertionError(f"unexpected action: {action}")
 
@@ -82,7 +86,7 @@ def run(monkeypatch, noun, tmp_path):
             lambda client, cfg, w, t=None, c=None: dict(entry or noun),
         )
         if audio:
-            def fake_fetch(text, dest, *, audio_cfg, client=None):
+            def fake_fetch(text, dest, *, audio_cfg, client=None, metadata=None):
                 target = dest.with_name(f"{dest.name}.wav")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(b"RIFF")
@@ -105,7 +109,8 @@ def test_audio_is_uploaded_and_referenced(run):
     code, fake = run(["la planta"], audio=True)
     assert code == 0
     fields = fake.notes[0]["fields"]
-    assert fields["audio"] == "[sound:fr_létage_la_planta.wav]"
+    digest = hashlib.sha256(b"RIFF").hexdigest()[:32]
+    assert fields["audio"] == f"[sound:fr_létage_la_planta_{digest}.wav]"
     # The example sentence gets its own clip.
     assert fields["example_audio"].startswith("[sound:fr_ex_")
     assert len(fake.media) == 2
@@ -161,7 +166,8 @@ def test_init_builds_the_note_type_from_the_preset(monkeypatch):
     assert cli.main(["--init", "--config", str(CONFIG)]) == 0
 
     created = fake.created_model
-    assert created["inOrderFields"] == FIELDS
+    expected = ["_vocab_id", *FIELDS[:3], "context", "target_hint", "audio_source", *FIELDS[3:]]
+    assert created["inOrderFields"] == expected
     names = [c["Name"] for c in created["cardTemplates"]]
     assert names == ["Production", "Recognition", "Listening"]
     # Production must not be gated: Anki needs every note to make a card.

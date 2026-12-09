@@ -5,7 +5,7 @@
 # does not belong here.
 
 # Language pair. `anki-vocab --list-presets` shows what is available.
-preset: es-fr
+preset: en-es
 
 anki:
   url: http://localhost:8765
@@ -15,8 +15,8 @@ anki:
   # do not exist yet, using the card template from the preset.
   profiles:
     main:
-      deck: "French"
-      note_type: "French v1"
+      deck: "Vocabulary::{preset}"
+      note_type: "Vocabulary {preset}"
 
   duplicate_check:
     enabled: true
@@ -34,7 +34,7 @@ audio:
   format: mp3
   speed: 1.1               # 0.25–4.0, default 1.0
   # instructions: Speak at a natural conversational pace.   # gpt-4o-mini-tts only
-  user_agent: "anki-vocab (your-email@example.com)"
+  user_agent: "anki-vocab/0.2 (https://github.com/beltrixhb2/anki-vocab)"
   timeout: 10
 
   # Anki stores its own copy of every clip, so nothing is kept locally.

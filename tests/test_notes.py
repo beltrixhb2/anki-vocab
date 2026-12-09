@@ -66,7 +66,8 @@ def test_card_gates_follow_the_config(cfg, noun):
     cfg.raw["cards"] = {"recognition": True, "listening": True}
     fields = notes.build_fields(noun, cfg)
     assert fields["_card_recognition"] == "1"
-    assert fields["_card_listening"] == "1"
+    assert fields["_card_listening"] == ""
+    assert notes.build_fields(noun, cfg, audio_filename="word.wav")["_card_listening"] == "1"
 
 
 def test_fields_absent_from_the_note_type_are_dropped(cfg, noun):

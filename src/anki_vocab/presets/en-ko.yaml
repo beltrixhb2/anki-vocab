@@ -1,0 +1,39 @@
+extends: [_base, _en]
+languages:
+  target: {name: Standard Korean (South Korea), code: ko-KR}
+audio:
+  lingualibre_qid: Q9176
+labels:
+  definition: 뜻
+  example: 예문
+  example_2: 두 번째 예문
+  forms: 용법
+  conjugation: 활용
+  listen: 들어 보세요
+prompt:
+  prompt_extra: >-
+    Use contemporary standard South Korean spelling and spacing. Cite predicates in -다.
+    Choose particles and speech level for the same relationship throughout each example.
+    Show a natural counter for a count noun when useful. Explain honorifics, irregular
+    conjugation, or a difference between the English and Korean argument structure.
+schema:
+  reading:
+    description: Only the standard pronunciation of the headword itself, in Hangul (e.g. 듣다 → 듣따). Use no brackets or labels. Put conjugated forms only in conjugation. Omit when pronunciation follows spelling directly.
+    pattern: '^[가-힣 ]*$'
+  ipa: null
+  pos:
+    enum: [명사, 대명사, 수사, 동사, 형용사, 관형사, 부사, 조사, 감탄사, 의존 명사, 관용구, 표현, 고유 명사]
+  gender: null
+  forms:
+    properties:
+      counter: A common counter with a short phrase if it helps in this sense.
+  conjugation:
+    properties:
+      polite: Present polite 해요체 form in the chosen sense.
+      past: Past polite 해요체 form, particularly for irregular predicates.
+field_map: {reading: reading, gender: null, ipa: null}
+rendered:
+  forms:
+    rows: [{path: counter, label: 단위}]
+  conjugation:
+    rows: [{path: polite, label: 현재 해요체}, {path: past, label: 과거 해요체}]

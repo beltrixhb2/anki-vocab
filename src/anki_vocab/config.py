@@ -21,6 +21,9 @@ BUILTIN_SOURCES = {
     "audio": "Term audio file name (wrapped in [sound:...])",
     "example_audio": "Example-sentence audio file name (wrapped in [sound:...])",
     "input": "The term exactly as typed on the command line",
+    "input_context": "The context supplied with the term",
+    "entry_id": "Stable identity of this request and language pair",
+    "audio_credit": "Recording source, speaker or synthetic voice",
 }
 
 DEFAULT_CONFIG_NAMES = ("config.yaml", "config.yml")
@@ -28,6 +31,7 @@ DEFAULT_CONFIG_NAMES = ("config.yaml", "config.yml")
 # Presets shipped with the package. Read-only once installed; a user's own go
 # in paths.user_presets_dir() and take precedence.
 PRESETS_DIR = Path(__file__).resolve().parent / "presets"
+ENGLISH_PRESETS = ("en-es", "en-fr", "en-ja", "en-de", "en-hi", "en-ko", "en-it", "en-zh")
 
 _REQUIRED_SECTIONS = ("anki", "languages", "schema", "field_map")
 
@@ -165,13 +169,22 @@ def _validate(raw: dict[str, Any], where: str) -> None:
     for section in _REQUIRED_SECTIONS:
         if section not in raw:
             raise ConfigError(f"Missing required section '{section}' in {where}.")
+        if not isinstance(raw[section], dict):
+            raise ConfigError(f"Section '{section}' must be a mapping in {where}.")
+    for role in ("source", "target"):
+        language = raw["languages"].get(role)
+        if not isinstance(language, dict) or not isinstance(language.get("name"), str) or not language["name"].strip():
+            raise ConfigError(f"languages.{role}.name must be a language name in {where}.")
+        for key in ("code", "variety", "reading_code"):
+            if not isinstance(language.get(key, ""), str):
+                raise ConfigError(f"languages.{role}.{key} must be a string in {where}.")
 
     profiles = raw["anki"].get("profiles") or {}
     if not profiles:
         raise ConfigError(f"No profile defined under 'anki.profiles' ({where}).")
     for name, prof in profiles.items():
         for key in ("deck", "note_type"):
-            if not prof.get(key):
+            if not isinstance(prof.get(key), str) or not prof[key].strip():
                 raise ConfigError(f"Profile '{name}' does not define '{key}'.")
 
     try:
@@ -220,6 +233,8 @@ def _validate(raw: dict[str, Any], where: str) -> None:
         + list(raw.get("flags", {}).values())
         + list(raw.get("card_gates", {}).values())
     )
+    if not targets or any(not isinstance(field, str) or not field.strip() for field in targets):
+        raise ConfigError(f"Anki field names must be nonempty strings in {where}.")
     duplicated = {f for f in targets if targets.count(f) > 1}
     if duplicated:
         raise ConfigError(
@@ -255,22 +270,43 @@ def available_presets() -> list[str]:
     for directory in (paths.user_presets_dir(), PRESETS_DIR):
         if directory.is_dir():
             found |= {p.stem for p in directory.glob("*.yaml") if not p.name.startswith("_")}
-    return sorted(found)
+    preferred = [name for name in ENGLISH_PRESETS if name in found]
+    return preferred + sorted(found.difference(preferred))
+
+
+def describe_preset(name: str) -> str:
+    languages = _resolve_preset(find_preset(name)).get("languages", {})
+    source, target = languages.get("source", {}), languages.get("target", {})
+    if not source.get("name") or not target.get("name"):
+        return ""
+    description = f"{source['name']} → {target['name']}"
+    if variety := target.get("variety"):
+        description += f" ({variety})"
+    return description
 
 
 def find_preset(name: str | Path, relative_to: Path | None = None) -> Path:
     """Resolve a preset by name or path, looking in `relative_to` first."""
+    if str(name).startswith("builtin:"):
+        bundled = str(name).removeprefix("builtin:")
+        if bundled and not bundled.startswith("_") and Path(bundled).name == bundled:
+            path = PRESETS_DIR / f"{bundled}.yaml"
+            if path.is_file():
+                return path
+        raise ConfigError(f"Unknown bundled preset '{bundled}'.")
     as_path = Path(name).expanduser()
     if as_path.suffix in (".yaml", ".yml"):
+        if relative_to and not as_path.is_absolute() and (relative_to / as_path).is_file():
+            return (relative_to / as_path).resolve()
         if not as_path.is_file():
             raise ConfigError(f"Preset file not found: {as_path}")
-        return as_path
+        return as_path.resolve()
 
     # A user's own preset shadows a bundled one of the same name.
     for directory in filter(None, (relative_to, paths.user_presets_dir(), PRESETS_DIR)):
         candidate = directory / f"{name}.yaml"
         if candidate.is_file():
-            return candidate
+            return candidate.resolve()
 
     raise ConfigError(
         f"Unknown preset '{name}'. Available: {', '.join(available_presets()) or 'none'}"
@@ -280,6 +316,8 @@ def find_preset(name: str | Path, relative_to: Path | None = None) -> Path:
 def _read_yaml(path: Path) -> dict[str, Any]:
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, UnicodeError) as exc:
+        raise ConfigError(f"Could not read {path}: {exc}") from exc
     except yaml.YAMLError as exc:
         raise ConfigError(f"{path} is not valid YAML: {exc}") from exc
     if not isinstance(data, dict):
@@ -293,25 +331,27 @@ def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any
     for key, value in override.items():
         if value is None:
             merged.pop(key, None)
-        elif isinstance(value, dict) and isinstance(merged.get(key), dict):
-            merged[key] = _deep_merge(merged[key], value)
+        elif isinstance(value, dict):
+            previous = merged.get(key)
+            merged[key] = _deep_merge(previous if isinstance(previous, dict) else {}, value)
         else:
             merged[key] = value
     return merged
 
 
-def _resolve_preset(path: Path, seen: tuple[Path, ...] = ()) -> dict[str, Any]:
+def _resolve_preset(path: Path, seen: tuple[Path, ...] = (), base: dict | None = None) -> dict[str, Any]:
     """Load a preset and everything it extends, parent first."""
     if path in seen:
         chain = " -> ".join(p.name for p in (*seen, path))
         raise ConfigError(f"Preset inheritance forms a loop: {chain}")
 
     data = _read_yaml(path)
-    parent = data.pop("extends", None)
-    if parent:
-        base = _resolve_preset(find_preset(parent, path.parent), (*seen, path))
-        data = _deep_merge(base, data)
-    return data
+    parents = data.pop("extends", [])
+    for name in parents if isinstance(parents, list) else [parents]:
+        if not isinstance(name, str) or not name:
+            raise ConfigError(f"'extends' in {path} needs a preset name or list of names.")
+        base = _resolve_preset(find_preset(name, path.parent), (*seen, path), base)
+    return _deep_merge(base or {}, data)
 
 
 def apply_labels(template: str, labels: dict[str, str]) -> str:
@@ -320,6 +360,33 @@ def apply_labels(template: str, labels: dict[str, str]) -> str:
     for key, value in labels.items():
         out = out.replace(f"[[{key}]]", str(value))
     return out
+
+
+def _configured_preset(user: dict, path: Path, profile_name: str | None) -> str | None:
+    # A profile may name its own preset.
+    settings = user.get("anki", {})
+    if not isinstance(settings, dict) or not isinstance(settings.get("profiles", {}), dict):
+        raise ConfigError(f"anki and anki.profiles must be mappings in {path}.")
+    profiles = settings.get("profiles") or {}
+    if any(not isinstance(prof, dict) for prof in profiles.values()):
+        raise ConfigError(f"Each Anki profile must be a mapping in {path}.")
+    wanted = profile_name or settings.get("default_profile") or next(iter(profiles), None)
+    profile_preset = (profiles.get(wanted) or {}).get("preset") if wanted else None
+    return profile_preset or user.get("preset")
+
+
+def draft_model(path: Path, profile_name: str | None, name: str, default: str) -> str:
+    user = _read_yaml(path)
+    active = _configured_preset(user, path, profile_name)
+    if active == name:
+        try:
+            find_preset(name, path.resolve().parent)
+        except ConfigError:
+            llm = user.get("llm") or {}
+            if not isinstance(llm, dict):
+                raise ConfigError(f"llm must be a mapping in {path}.")
+            return llm.get("model", default)
+    return load(path, profile_name).llm.get("model", default)
 
 
 def load(
@@ -334,19 +401,10 @@ def load(
     """
     path = find_config(explicit)
     user = _read_yaml(path)
-
-    # A profile may name its own preset.
-    profiles = (user.get("anki") or {}).get("profiles") or {}
-    wanted = profile_name or user.get("anki", {}).get("default_profile") or next(iter(profiles), None)
-    profile_preset = (profiles.get(wanted) or {}).get("preset") if wanted else None
-
-    preset_name = preset or profile_preset or user.pop("preset", None)
-    preset_path = None
-    if preset_name:
-        preset_path = find_preset(preset_name)
-        raw = _deep_merge(_resolve_preset(preset_path), user)
-    else:
-        raw = user
+    configured = _configured_preset(user, path, profile_name)
+    preset_name = preset or configured
+    preset_path = find_preset(preset_name, path.resolve().parent) if preset_name else None
+    raw = _deep_merge(_resolve_preset(preset_path), user) if preset_path else user
     raw.pop("preset", None)
     for prof in (raw.get("anki") or {}).get("profiles", {}).values():
         prof.pop("preset", None)
@@ -360,4 +418,9 @@ def load(
         raise ConfigError(f"Profile '{name}' does not exist. Available: {', '.join(profiles)}")
 
     prof = profiles[name]
-    return Config(path, raw, Profile(name, prof["deck"], prof["note_type"]), preset_path)
+    pair = preset_path.stem if preset_path else "-".join(
+        raw["languages"][role].get("code") or raw["languages"][role]["name"]
+        for role in ("source", "target")
+    )
+    return Config(path, raw, Profile(name, prof["deck"].replace("{preset}", pair),
+                                      prof["note_type"].replace("{preset}", pair)), preset_path)
